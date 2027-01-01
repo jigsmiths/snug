@@ -14,6 +14,7 @@
   let { floor, selection, zoom }: Props = $props()
 
   const RADIUS_PX = 8
+  const TOUCH_RADIUS_PX = 20
   /** How far off the wall face a symbol is drawn, so it sits in the room it serves. */
   const STANDOFF_PX = 11
 
@@ -44,6 +45,12 @@
     {const chosen = $derived(selection.kind === 'fitting' && selection.id === fitting.id)}
     <g data-fitting={fitting.id} class={['cursor-pointer', COLOUR[fitting.kind]]}>
       <title>{describe(fitting)}</title>
+      <circle
+        cx={at.x}
+        cy={at.y}
+        r={TOUCH_RADIUS_PX / zoom}
+        class="pointer-events-none fill-transparent stroke-none pointer-coarse:pointer-events-auto"
+      />
       <circle
         cx={at.x}
         cy={at.y}

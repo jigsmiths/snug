@@ -28,6 +28,7 @@
   import SiteLayer from './SiteLayer.svelte'
   import StairsLayer from './StairsLayer.svelte'
   import { midpoint, points } from './svg'
+  import WallTapTargets from './WallTapTargets.svelte'
   import WallsLayer from './WallsLayer.svelte'
 
   interface Props {
@@ -41,16 +42,20 @@
   const SNAP_DISTANCE_PX = 10
   const GRID_MM = 10
   const CLICK_SLOP_PX = 3
+  const TOUCH_SLOP_PX = 10
+  const LONG_PRESS_MS = 500
+  const LONG_PRESS_BOX_HALF_SIDE_PX = 8
   const MIN_WALKWAY_MM = 600
   const SHORT_GAP_PX = 48
   const GAP_LABEL_SHIFT_PX = 22
   const NEW_WALL_THICKNESS_MM = 90
   const MIN_WALL_LENGTH_MM = 100
   const OPENING_REACH_PX = 12
+  const TOUCH_OPENING_REACH_PX = 24
 
   type Gesture =
     | { kind: 'idle' }
-    | { kind: 'pan'; lastX: number; lastY: number; travelled: number }
+    | { kind: 'pan'; lastX: number; lastY: number; travelled: number; tap: 'clears' | 'keeps' }
     | { kind: 'move'; id: string; grab: Point; downX: number; downY: number; started: boolean }
     | { kind: 'marquee'; start: Point }
     | { kind: 'slide'; id: string; grab: number; downX: number; downY: number; started: boolean }
@@ -112,11 +117,41 @@
     return houseBox(editor.plan) ?? EMPTY_PLAN_BOX
   }
 
+  const byFinger = (event: PointerEvent) => event.pointerType === 'touch'
+  const slop = (event: PointerEvent) => (byFinger(event) ? TOUCH_SLOP_PX : CLICK_SLOP_PX)
+  const openingReach = (event: PointerEvent) =>
+    (byFinger(event) ? TOUCH_OPENING_REACH_PX : OPENING_REACH_PX) / viewport.zoom
+
+  const panFrom = (event: PointerEvent, tap: 'clears' | 'keeps'): Gesture => ({
+    kind: 'pan',
+    lastX: event.clientX,
+    lastY: event.clientY,
+    travelled: 0,
+    tap,
+  })
+
+  let longPress: ReturnType<typeof setTimeout> | undefined
+
+  function boxSelectAfterLongPress(event: PointerEvent) {
+    const start = planPoint(event)
+    const halfSide = LONG_PRESS_BOX_HALF_SIDE_PX / viewport.zoom
+    longPress = setTimeout(() => {
+      gesture = { kind: 'marquee', start }
+      draft = {
+        kind: 'marquee',
+        box: boxOf([
+          { x: start.x - halfSide, y: start.y - halfSide },
+          { x: start.x + halfSide, y: start.y + halfSide },
+        ]),
+      }
+    }, LONG_PRESS_MS)
+  }
+
   function pressSite(event: PointerEvent): boolean {
     const id = (event.target as Element).closest<SVGElement>('[data-site]')?.dataset.site
     if (!id) return false
     editor.selectSiteFeature(id)
-    gesture = { kind: 'pan', lastX: event.clientX, lastY: event.clientY, travelled: CLICK_SLOP_PX }
+    gesture = panFrom(event, 'keeps')
     return true
   }
 
@@ -164,8 +199,8 @@
     }
   }
 
-  function placeOpening(at: Point, kind: 'door' | 'window') {
-    const wall = nearestWall(at, floor.walls, OPENING_REACH_PX / viewport.zoom)
+  function placeOpening(at: Point, kind: 'door' | 'window', reach: number) {
+    const wall = nearestWall(at, floor.walls, reach)
     if (!wall) return
     const { along, across } = wallCoordinates(wall, at)
     const width = Math.min(defaultWidth(kind), length(sub(wall.b, wall.a)))
@@ -180,16 +215,16 @@
 
   const toGrid = (value: number) => Math.round(value / GRID_MM) * GRID_MM
 
-  function placeFitting(at: Point, kind: FittingKind) {
-    const fitting = newFittingAt(at, kind)
+  function placeFitting(at: Point, kind: FittingKind, reach: number) {
+    const fitting = newFittingAt(at, kind, reach)
     if (!fitting) return
     pressChangedPlan = true
     editor.addFitting(fitting)
   }
 
-  function newFittingAt(at: Point, kind: FittingKind): Fitting | undefined {
+  function newFittingAt(at: Point, kind: FittingKind, reach: number): Fitting | undefined {
     if (startsOnCeiling(kind)) return ceilingFitting(kind, { x: toGrid(at.x), y: toGrid(at.y) })
-    const wall = nearestWall(at, floor.walls, OPENING_REACH_PX / viewport.zoom)
+    const wall = nearestWall(at, floor.walls, reach)
     if (!wall) return undefined
     const { along, across } = wallCoordinates(wall, at)
     return wallFitting(kind, wall.id, toGrid(along), across >= 0 ? 'right' : 'left')
@@ -230,12 +265,7 @@
     if (!wall) return false
     if (!opening) {
       editor.selectWall(wall.id)
-      gesture = {
-        kind: 'pan',
-        lastX: event.clientX,
-        lastY: event.clientY,
-        travelled: CLICK_SLOP_PX,
-      }
+      gesture = panFrom(event, 'keeps')
       return true
     }
     editor.selectOpening(opening.id)
@@ -257,6 +287,7 @@
       editor.tool = beforePress.tool
       pressChangedPlan = false
     }
+    clearTimeout(longPress)
     draft = { kind: 'none' }
     gesture = { kind: 'pinch', first, second }
   }
@@ -269,22 +300,32 @@
     if (pressed.length > 1) return
     pressChangedPlan = false
     beforePress = { selection: editor.selection, tool: editor.tool }
+    startGesture(event)
+    if (byFinger(event) && gesture.kind === 'pan') boxSelectAfterLongPress(event)
+  }
+
+  function startGesture(event: PointerEvent) {
     const tool = editor.tool
     if (tool.kind === 'wall') {
       gesture = { kind: 'draw', start: wallPointFor(event) }
       return
     }
     if (tool.kind === 'opening') {
-      placeOpening(planPoint(event), tool.opening)
+      placeOpening(planPoint(event), tool.opening, openingReach(event))
       return
     }
     if (tool.kind === 'fitting') {
-      placeFitting(planPoint(event), tool.fitting)
+      placeFitting(planPoint(event), tool.fitting, openingReach(event))
+      return
+    }
+    const hit = (event.target as Element).closest<SVGElement>('[data-item]')
+    const item = hit ? floor.items.find((i) => i.id === hit.dataset.item) : undefined
+    if (editor.pressOnItem === 'adds-or-removes-it') {
+      if (item) editor.toggleItem(item.id)
+      else gesture = panFrom(event, 'keeps')
       return
     }
     if (pressFitting(event)) return
-    const hit = (event.target as Element).closest<SVGElement>('[data-item]')
-    const item = hit ? floor.items.find((i) => i.id === hit.dataset.item) : undefined
     if (event.shiftKey) {
       if (item) editor.toggleItem(item.id)
       else gesture = { kind: 'marquee', start: planPoint(event) }
@@ -292,17 +333,12 @@
     }
     if (!item) {
       if (pressStructure(event) || pressSite(event)) return
-      gesture = { kind: 'pan', lastX: event.clientX, lastY: event.clientY, travelled: 0 }
+      gesture = panFrom(event, 'clears')
       return
     }
     if (!group.includes(item)) editor.select(item.id)
     if (item.locked) {
-      gesture = {
-        kind: 'pan',
-        lastX: event.clientX,
-        lastY: event.clientY,
-        travelled: CLICK_SLOP_PX,
-      }
+      gesture = panFrom(event, 'keeps')
       return
     }
     const at = local(event)
@@ -330,6 +366,7 @@
       gesture.travelled += Math.hypot(dx, dy)
       gesture.lastX = event.clientX
       gesture.lastY = event.clientY
+      if (gesture.travelled >= slop(event)) clearTimeout(longPress)
       viewport.panBy(-dx, -dy)
     } else if (gesture.kind === 'move') {
       const id = gesture.id
@@ -337,7 +374,7 @@
       if (!item) return
       if (!gesture.started) {
         const moved = Math.hypot(event.clientX - gesture.downX, event.clientY - gesture.downY)
-        if (moved < CLICK_SLOP_PX) return
+        if (moved < slop(event)) return
         gesture.started = true
         saveUndoPointForPress()
       }
@@ -355,7 +392,7 @@
       if (!opening || !wall) return
       if (!gesture.started) {
         const moved = Math.hypot(event.clientX - gesture.downX, event.clientY - gesture.downY)
-        if (moved < CLICK_SLOP_PX) return
+        if (moved < slop(event)) return
         gesture.started = true
         saveUndoPointForPress()
       }
@@ -368,7 +405,7 @@
       if (!fitting) return
       if (!gesture.started) {
         const moved = Math.hypot(event.clientX - gesture.downX, event.clientY - gesture.downY)
-        if (moved < CLICK_SLOP_PX) return
+        if (moved < slop(event)) return
         gesture.started = true
         saveUndoPointForPress()
       }
@@ -382,13 +419,16 @@
   function onPointerUp(event: PointerEvent) {
     const lifted = pressed.findIndex((finger) => finger.pointerId === event.pointerId)
     if (lifted >= 0) pressed.splice(lifted, 1)
+    clearTimeout(longPress)
     if (gesture.kind === 'pinch') {
       const { first, second } = gesture
       const endsThePinch = [first, second].some((finger) => finger.pointerId === event.pointerId)
       if (endsThePinch) gesture = { kind: 'idle' }
       return
     }
-    if (gesture.kind === 'pan' && gesture.travelled < CLICK_SLOP_PX) editor.clearSelection()
+    if (gesture.kind === 'pan' && gesture.tap === 'clears' && gesture.travelled < slop(event)) {
+      editor.clearSelection()
+    }
     if (draft.kind === 'wall') {
       const wall = draft.wall
       if (length(sub(wall.b, wall.a)) >= MIN_WALL_LENGTH_MM) editor.addWall(wall)
@@ -490,6 +530,8 @@
     {/if}
 
     <StairsLayer plan={editor.plan} {floor} zoom={viewport.zoom} />
+
+    <WallTapTargets {floor} />
 
     <ItemsLayer {floor} {display} zoom={viewport.zoom} {conflicts} sizes={false} />
 

@@ -102,7 +102,8 @@ plan in `/data`. Mount a volume there.
 - Below tablet width the plan fills the screen and the side panel becomes a sheet at the bottom.
   Tap its line to open or hide it.
 - One finger pans or drags furniture. Two fingers pinch to zoom.
-- The second toolbar row scrolls sideways. Import site, Open, Export and Print are under Menu.
+- Below 1280 px wide the toolbar has two rows. The second scrolls sideways, and Import site,
+  Open, Export and Print are under Menu.
 - Rotate and Flip are buttons in the sheet. Nudging and selecting several things still need a
   keyboard.
 

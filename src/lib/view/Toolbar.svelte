@@ -78,30 +78,95 @@
   }
 
   const button =
-    'shrink-0 rounded border border-slate-300 px-3 py-2 hover:bg-slate-100 disabled:opacity-40 md:py-1'
-  const segment = 'px-3 py-2 md:py-1'
+    'shrink-0 rounded border border-slate-300 px-3 py-2 hover:bg-slate-100 disabled:opacity-40 xl:py-1'
+  const afterTheTools = 'xl:order-1'
+  const segment = 'px-3 py-2 xl:py-1'
   const chosenSegment = [segment, 'bg-slate-800 text-white']
   const otherSegment = [segment, 'hover:bg-slate-100']
 </script>
 
 <header
-  class="relative flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-3 py-2 text-sm md:flex-nowrap md:px-4"
+  class="flex flex-col gap-2 border-b border-slate-200 bg-white px-3 py-2 text-sm xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-3 xl:px-4"
 >
-  <span class="font-semibold tracking-tight">snug</span>
-  <span class="min-w-0 truncate text-slate-500">{editor.plan.name}</span>
-  <span
-    role="status"
-    class={[
-      'shrink-0 text-xs',
-      saveStatus === 'retrying' || saveStatus === 'conflict' ? 'text-amber-700' : 'text-slate-400',
-    ]}
-  >
-    {SAVE_STATUS_TEXT[saveStatus]}
-  </span>
+  <div class="flex min-w-0 items-center gap-2 xl:contents">
+    <span class="hidden font-semibold tracking-tight sm:inline">snug</span>
+    <span class="min-w-0 flex-1 truncate text-slate-500 xl:flex-initial">{editor.plan.name}</span>
+    <span
+      role="status"
+      class={[
+        'shrink-0 text-xs',
+        saveStatus === 'retrying' || saveStatus === 'conflict'
+          ? 'text-amber-700'
+          : 'text-slate-400',
+      ]}
+    >
+      {SAVE_STATUS_TEXT[saveStatus]}
+    </span>
 
-  <div
-    class="order-last flex basis-full items-center gap-3 overflow-x-auto md:order-none md:contents"
-  >
+    <button
+      class={[button, afterTheTools]}
+      disabled={!editor.canUndo}
+      onclick={() => editor.undo()}
+    >
+      Undo
+    </button>
+    <button
+      class={[button, afterTheTools]}
+      disabled={!editor.canRedo}
+      onclick={() => editor.redo()}
+    >
+      Redo
+    </button>
+
+    <span class={['hidden flex-1 xl:block', afterTheTools]}></span>
+
+    <input
+      bind:this={picker}
+      type="file"
+      accept="application/json,.json"
+      class="hidden"
+      onchange={onPick}
+    />
+    <input
+      bind:this={sitePicker}
+      type="file"
+      accept="application/json,.json"
+      class="hidden"
+      onchange={onPickSite}
+    />
+    <div class="relative xl:contents">
+      <button
+        class={[button, 'xl:hidden']}
+        aria-expanded={menuOpen}
+        aria-controls="toolbar-menu"
+        onclick={() => (menuOpen = !menuOpen)}
+      >
+        Menu
+      </button>
+      <div
+        id="toolbar-menu"
+        class={[
+          menuOpen ? 'flex' : 'hidden',
+          'absolute top-full right-0 z-10 mt-2 w-max flex-col gap-2 rounded border border-slate-300 bg-white p-2 shadow-lg xl:contents',
+        ]}
+      >
+        <button
+          class={[button, afterTheTools]}
+          title="Copy the site out of a plan file. Walls and furniture stay as they are."
+          onclick={fromMenu(() => sitePicker.click())}
+        >
+          Import site
+        </button>
+        <button class={[button, afterTheTools]} onclick={fromMenu(() => picker.click())}>
+          Open
+        </button>
+        <button class={[button, afterTheTools]} onclick={fromMenu(exportFile)}>Export</button>
+        <button class={[button, afterTheTools]} onclick={fromMenu(print)}>Print</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-3 overflow-x-auto xl:contents">
     <div
       class="flex shrink-0 overflow-hidden rounded border border-slate-300"
       role="tablist"
@@ -151,59 +216,5 @@
         <option value={kind}>{name}</option>
       {/each}
     </select>
-  </div>
-
-  <button
-    class={[button, 'ml-auto md:ml-0']}
-    disabled={!editor.canUndo}
-    onclick={() => editor.undo()}
-  >
-    Undo
-  </button>
-  <button class={button} disabled={!editor.canRedo} onclick={() => editor.redo()}>Redo</button>
-
-  <span class="hidden flex-1 md:block"></span>
-
-  <input
-    bind:this={picker}
-    type="file"
-    accept="application/json,.json"
-    class="hidden"
-    onchange={onPick}
-  />
-  <input
-    bind:this={sitePicker}
-    type="file"
-    accept="application/json,.json"
-    class="hidden"
-    onchange={onPickSite}
-  />
-  <div class="relative md:contents">
-    <button
-      class={[button, 'md:hidden']}
-      aria-expanded={menuOpen}
-      aria-controls="toolbar-menu"
-      onclick={() => (menuOpen = !menuOpen)}
-    >
-      Menu
-    </button>
-    <div
-      id="toolbar-menu"
-      class={[
-        menuOpen ? 'flex' : 'hidden',
-        'absolute top-full right-0 z-10 mt-2 w-max flex-col gap-2 rounded border border-slate-300 bg-white p-2 shadow-lg md:contents',
-      ]}
-    >
-      <button
-        class={button}
-        title="Copy the site out of a plan file. Walls and furniture stay as they are."
-        onclick={fromMenu(() => sitePicker.click())}
-      >
-        Import site
-      </button>
-      <button class={button} onclick={fromMenu(() => picker.click())}>Open</button>
-      <button class={button} onclick={fromMenu(exportFile)}>Export</button>
-      <button class={button} onclick={fromMenu(print)}>Print</button>
-    </div>
   </div>
 </header>

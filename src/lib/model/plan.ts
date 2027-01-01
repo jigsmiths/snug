@@ -1,3 +1,4 @@
+import { dropDeadLinks } from './switching'
 import type { Floor, Plan, SiteFeature, SiteKind, Wall } from './types'
 
 export const SITE_KIND_NAMES: Record<SiteKind, string> = {
@@ -32,6 +33,7 @@ export function emptyPlan(): Plan {
     floors: [emptyFloor('Ground floor')],
     stairs: [],
     site: [],
+    switching: [],
   }
 }
 
@@ -61,6 +63,8 @@ function fillInWhatOlderFilesLack(plan: Plan) {
     for (const wall of floor.walls) wall.role ??= 'house'
   }
   plan.site = withoutRetiredKinds(plan.site ?? [])
+  plan.switching ??= []
+  dropDeadLinks(plan)
 }
 
 const withoutRetiredKinds = (site: SiteFeature[]): SiteFeature[] =>
@@ -87,4 +91,5 @@ export function copySite(into: Plan, from: Plan) {
     floor.walls.push(...source.walls.filter(isPerimeter))
     floor.openings.push(...source.openings.filter((o) => incoming.has(o.wallId)))
   }
+  dropDeadLinks(into)
 }

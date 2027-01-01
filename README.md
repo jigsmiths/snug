@@ -98,6 +98,8 @@ plan in `/data`. Mount a volume there.
 - Pick one from the Electrical menu, then click a wall. It stays active so you can place several.
   Lights and extractor fans go anywhere on the ceiling. Distribution boards go on a wall.
 - Drag one to slide it along its wall. Height, side and type are in the side panel.
+- To show which lights a switch turns on, select the switch, press "Choose lights" and click the
+  lights. A dashed line joins each pair. Change floor while choosing to reach lights upstairs.
 - Furniture that stands in front of a socket or switch at its height turns amber
 
 ## On a phone

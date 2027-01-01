@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ceilingFitting, wallFitting } from '../model/fittings'
 import { itemFromPreset, PRESETS } from '../model/presets'
 import { Editor, NUDGE_MM } from './editor.svelte'
 
@@ -12,6 +13,37 @@ function editorWithItems(count: number): Editor {
   editor.selectItems(editor.floor.items.map((item) => item.id))
   return editor
 }
+
+describe('Editor switch links', () => {
+  function editorWithSwitchAndLight() {
+    const editor = new Editor()
+    const lightSwitch = wallFitting('switch', 'north', 1000, 'right')
+    const light = ceilingFitting('light', { x: 0, y: 0 })
+    editor.addFitting(lightSwitch)
+    editor.addFitting(light)
+    return { editor, lightSwitch, light }
+  }
+
+  it('links a light to a switch as one undoable change', () => {
+    const { editor, lightSwitch, light } = editorWithSwitchAndLight()
+
+    editor.toggleSwitchLink(lightSwitch.id, light.id)
+    expect(editor.plan.switching).toEqual([{ switchId: lightSwitch.id, lightId: light.id }])
+
+    editor.undo()
+    expect(editor.plan.switching).toEqual([])
+  })
+
+  it('forgets the link when the light is deleted', () => {
+    const { editor, lightSwitch, light } = editorWithSwitchAndLight()
+    editor.toggleSwitchLink(lightSwitch.id, light.id)
+
+    editor.selectFitting(light.id)
+    editor.removeSelected()
+
+    expect(editor.plan.switching).toEqual([])
+  })
+})
 
 describe('Editor actions on the selected items', () => {
   it('nudges every selected item as one undoable change', () => {

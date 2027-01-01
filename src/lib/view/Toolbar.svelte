@@ -2,10 +2,12 @@
   import { PRESETS } from '../model/presets'
   import { FITTING_NAMES } from '../model/fittings'
   import type { FittingKind } from '../model/types'
+  import type { SaveStatus } from '../state/autosave'
   import type { Editor, Tool } from '../state/editor.svelte'
 
   interface Props {
     editor: Editor
+    saveStatus: SaveStatus
     add: (presetIndex: number) => void
     openFile: (file: File) => void
     importSite: (file: File) => void
@@ -13,7 +15,14 @@
     print: () => void
   }
 
-  let { editor, add, openFile, importSite, exportFile, print }: Props = $props()
+  let { editor, saveStatus, add, openFile, importSite, exportFile, print }: Props = $props()
+
+  const SAVE_STATUS_TEXT: Record<SaveStatus, string> = {
+    saved: 'Saved',
+    saving: 'Saving…',
+    retrying: 'Not saved, retrying',
+    conflict: 'Not saved',
+  }
 
   const TOOLS: { name: string; hint: string; tool: Tool }[] = [
     { name: 'Select', hint: 'Select and move things', tool: { kind: 'select' } },
@@ -67,6 +76,15 @@
 <header class="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2 text-sm">
   <span class="font-semibold tracking-tight">snug</span>
   <span class="text-slate-500">{editor.plan.name}</span>
+  <span
+    role="status"
+    class={[
+      'text-xs',
+      saveStatus === 'retrying' || saveStatus === 'conflict' ? 'text-amber-700' : 'text-slate-400',
+    ]}
+  >
+    {SAVE_STATUS_TEXT[saveStatus]}
+  </span>
 
   <div
     class="flex overflow-hidden rounded border border-slate-300"

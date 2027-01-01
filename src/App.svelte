@@ -7,6 +7,7 @@
   import { itemFromPreset, PRESETS } from './lib/model/presets'
   import { Editor } from './lib/state/editor.svelte'
   import { browserStore, serverStore } from './lib/state/storage'
+  import { Autosave, type SaveStatus } from './lib/state/autosave'
   import { PlanSync } from './lib/state/sync'
   import { Display, Viewport } from './lib/state/viewport.svelte'
   import Canvas from './lib/view/Canvas.svelte'
@@ -15,7 +16,6 @@
   import PrintSheet from './lib/view/PrintSheet.svelte'
   import Toolbar from './lib/view/Toolbar.svelte'
 
-  const SAVE_DELAY_MS = 400
   const NUDGE_MM = 10
   const BIG_NUDGE_MM = 100
   const DOOR_SWING_ROOM_MM = 1000
@@ -24,7 +24,9 @@
   const sync = new PlanSync(
     import.meta.env.VITE_STORAGE === 'server' ? serverStore() : browserStore(),
   )
-  let conflict = $state(false)
+  let saveStatus = $state<SaveStatus>('saved')
+  const autosave = new Autosave(sync, (status) => (saveStatus = status))
+  const conflict = $derived(saveStatus === 'conflict')
 
   const editor = new Editor()
   const viewport = new Viewport()
@@ -81,27 +83,21 @@
   onMount(() => {
     loadFirstPlan()
     const timer = setInterval(showTheirChanges, LOOK_FOR_THEIR_CHANGES_MS)
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+      autosave.stop()
+    }
   })
 
   $effect(() => {
-    if (conflict || !editor.hasUnsavedWork) return
-    const snapshot = $state.snapshot(editor.plan)
-    const timer = setTimeout(async () => {
-      try {
-        conflict = (await sync.save(snapshot)) === 'conflict'
-      } catch (cause) {
-        fail('Could not save', cause)
-      }
-    }, SAVE_DELAY_MS)
-    return () => clearTimeout(timer)
+    if (editor.hasUnsavedWork) autosave.changed($state.snapshot(editor.plan))
   })
 
   async function loadTheirs() {
     try {
       const theirs = await sync.load()
       if (theirs.kind === 'plan') editor.showTheirPlan(parsePlan(theirs.data))
-      conflict = false
+      autosave.conflictResolved($state.snapshot(editor.plan))
     } catch (cause) {
       fail('Could not load their plan', cause)
     }
@@ -109,7 +105,8 @@
 
   async function keepMine() {
     try {
-      conflict = (await sync.overwrite($state.snapshot(editor.plan))) === 'conflict'
+      const outcome = await sync.overwrite($state.snapshot(editor.plan))
+      if (outcome === 'saved') autosave.conflictResolved($state.snapshot(editor.plan))
     } catch (cause) {
       fail('Could not save', cause)
     }
@@ -213,7 +210,15 @@
 {/if}
 
 <div class="flex h-full flex-col text-slate-800 print:hidden">
-  <Toolbar {editor} {add} {openFile} {importSite} {exportFile} print={() => (printOpen = true)} />
+  <Toolbar
+    {editor}
+    {saveStatus}
+    {add}
+    {openFile}
+    {importSite}
+    {exportFile}
+    print={() => (printOpen = true)}
+  />
   {#if error !== ''}
     <p class="flex items-center justify-between bg-red-50 px-4 py-2 text-sm text-red-800">
       {error}

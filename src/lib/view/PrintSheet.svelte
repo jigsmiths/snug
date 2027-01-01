@@ -70,7 +70,7 @@
           <FittingsLayer {floor} selection={NOTHING_SELECTED} {zoom} />
         {/if}
         {#if display.roomLabels}
-          <RoomLabels {floor} />
+          <RoomLabels {floor} stairs={plan.stairs} />
         {/if}
       </svg>
       <footer

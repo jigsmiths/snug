@@ -5,6 +5,7 @@
   import type { Category, Item, Shape } from '../model/types'
   import type { Editor } from '../state/editor.svelte'
   import type { Display } from '../state/viewport.svelte'
+  import AreasPanel from './AreasPanel.svelte'
   import FittingPanel from './FittingPanel.svelte'
   import NumberField from './NumberField.svelte'
   import OpeningPanel from './OpeningPanel.svelte'
@@ -327,6 +328,8 @@
         </label>
       {/if}
     </section>
+
+    <AreasPanel plan={editor.plan} floor={editor.floor} {display} />
 
     <section class="flex flex-col gap-2 text-sm">
       <h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">

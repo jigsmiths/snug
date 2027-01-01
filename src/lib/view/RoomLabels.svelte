@@ -1,14 +1,19 @@
 <script lang="ts">
-  import type { Floor } from '../model/types'
+  import { areaByFirstRoom, floorAreas, squareMetres } from '../geometry/areas'
+  import type { Floor, Stair } from '../model/types'
 
   interface Props {
     floor: Floor
+    stairs: Stair[]
   }
 
-  let { floor }: Props = $props()
+  let { floor, stairs }: Props = $props()
+
+  const areas = $derived(areaByFirstRoom(floorAreas(floor, stairs)))
 </script>
 
 {#each floor.rooms as room (room.id)}
+  {const area = $derived(areas.get(room.id))}
   <text
     x={room.at.x}
     y={room.at.y}
@@ -17,6 +22,8 @@
     class="pointer-events-none fill-slate-400 font-semibold tracking-wide uppercase"
   >
     {room.name}
-    <tspan x={room.at.x} dy="190" class="font-normal normal-case">{room.note}</tspan>
+    {#if area !== undefined}
+      <tspan x={room.at.x} dy="190" class="font-normal normal-case">{squareMetres(area)}</tspan>
+    {/if}
   </text>
 {/each}

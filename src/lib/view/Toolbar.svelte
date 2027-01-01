@@ -70,16 +70,29 @@
     picker.value = ''
   }
 
-  const button = 'rounded border border-slate-300 px-3 py-1 hover:bg-slate-100 disabled:opacity-40'
+  let menuOpen = $state(false)
+
+  const fromMenu = (action: () => void) => () => {
+    menuOpen = false
+    action()
+  }
+
+  const button =
+    'shrink-0 rounded border border-slate-300 px-3 py-2 hover:bg-slate-100 disabled:opacity-40 md:py-1'
+  const segment = 'px-3 py-2 md:py-1'
+  const chosenSegment = [segment, 'bg-slate-800 text-white']
+  const otherSegment = [segment, 'hover:bg-slate-100']
 </script>
 
-<header class="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2 text-sm">
+<header
+  class="relative flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-3 py-2 text-sm md:flex-nowrap md:px-4"
+>
   <span class="font-semibold tracking-tight">snug</span>
-  <span class="text-slate-500">{editor.plan.name}</span>
+  <span class="min-w-0 truncate text-slate-500">{editor.plan.name}</span>
   <span
     role="status"
     class={[
-      'text-xs',
+      'shrink-0 text-xs',
       saveStatus === 'retrying' || saveStatus === 'conflict' ? 'text-amber-700' : 'text-slate-400',
     ]}
   >
@@ -87,63 +100,69 @@
   </span>
 
   <div
-    class="flex overflow-hidden rounded border border-slate-300"
-    role="tablist"
-    aria-label="Floor"
+    class="order-last flex basis-full items-center gap-3 overflow-x-auto md:order-none md:contents"
   >
-    {#each editor.plan.floors as floor (floor.id)}
-      <button
-        role="tab"
-        aria-selected={floor.id === editor.floor.id}
-        class={floor.id === editor.floor.id
-          ? 'bg-slate-800 px-3 py-1 text-white'
-          : 'px-3 py-1 hover:bg-slate-100'}
-        onclick={() => editor.showFloor(floor.id)}
-      >
-        {floor.name}
-      </button>
-    {/each}
+    <div
+      class="flex shrink-0 overflow-hidden rounded border border-slate-300"
+      role="tablist"
+      aria-label="Floor"
+    >
+      {#each editor.plan.floors as floor (floor.id)}
+        <button
+          role="tab"
+          aria-selected={floor.id === editor.floor.id}
+          class={floor.id === editor.floor.id ? chosenSegment : otherSegment}
+          onclick={() => editor.showFloor(floor.id)}
+        >
+          {floor.name}
+        </button>
+      {/each}
+    </div>
+
+    <select class={button} aria-label="Add an item" onchange={onAdd}>
+      <option value="">Add…</option>
+      {#each PRESETS as preset, i (preset.name)}
+        <option value={i}>{preset.name}</option>
+      {/each}
+    </select>
+
+    <div class="flex shrink-0 overflow-hidden rounded border border-slate-300" aria-label="Tool">
+      {#each TOOLS as entry (entry.name)}
+        <button
+          aria-pressed={sameTool(editor.tool, entry.tool)}
+          title={entry.hint}
+          class={sameTool(editor.tool, entry.tool) ? chosenSegment : otherSegment}
+          onclick={() => (editor.tool = entry.tool)}
+        >
+          {entry.name}
+        </button>
+      {/each}
+    </div>
+
+    <select
+      class={[button, editor.tool.kind === 'fitting' && 'bg-slate-800 text-white']}
+      aria-label="Add a socket, switch or light"
+      title="Pick one, then click a wall. Lights go anywhere."
+      value={editor.tool.kind === 'fitting' ? editor.tool.fitting : ''}
+      onchange={onFitting}
+    >
+      <option value="">Electrical…</option>
+      {#each Object.entries(FITTING_NAMES) as [kind, name] (kind)}
+        <option value={kind}>{name}</option>
+      {/each}
+    </select>
   </div>
 
-  <select class={button} aria-label="Add an item" onchange={onAdd}>
-    <option value="">Add…</option>
-    {#each PRESETS as preset, i (preset.name)}
-      <option value={i}>{preset.name}</option>
-    {/each}
-  </select>
-
-  <div class="flex overflow-hidden rounded border border-slate-300" aria-label="Tool">
-    {#each TOOLS as entry (entry.name)}
-      <button
-        aria-pressed={sameTool(editor.tool, entry.tool)}
-        title={entry.hint}
-        class={sameTool(editor.tool, entry.tool)
-          ? 'bg-slate-800 px-3 py-1 text-white'
-          : 'px-3 py-1 hover:bg-slate-100'}
-        onclick={() => (editor.tool = entry.tool)}
-      >
-        {entry.name}
-      </button>
-    {/each}
-  </div>
-
-  <select
-    class={[button, editor.tool.kind === 'fitting' && 'bg-slate-800 text-white']}
-    aria-label="Add a socket, switch or light"
-    title="Pick one, then click a wall. Lights go anywhere."
-    value={editor.tool.kind === 'fitting' ? editor.tool.fitting : ''}
-    onchange={onFitting}
+  <button
+    class={[button, 'ml-auto md:ml-0']}
+    disabled={!editor.canUndo}
+    onclick={() => editor.undo()}
   >
-    <option value="">Electrical…</option>
-    {#each Object.entries(FITTING_NAMES) as [kind, name] (kind)}
-      <option value={kind}>{name}</option>
-    {/each}
-  </select>
-
-  <button class={button} disabled={!editor.canUndo} onclick={() => editor.undo()}>Undo</button>
+    Undo
+  </button>
   <button class={button} disabled={!editor.canRedo} onclick={() => editor.redo()}>Redo</button>
 
-  <span class="flex-1"></span>
+  <span class="hidden flex-1 md:block"></span>
 
   <input
     bind:this={picker}
@@ -159,14 +178,32 @@
     class="hidden"
     onchange={onPickSite}
   />
-  <button
-    class={button}
-    title="Copy the site out of a plan file. Walls and furniture stay as they are."
-    onclick={() => sitePicker.click()}
-  >
-    Import site
-  </button>
-  <button class={button} onclick={() => picker.click()}>Open</button>
-  <button class={button} onclick={exportFile}>Export</button>
-  <button class={button} onclick={print}>Print</button>
+  <div class="relative md:contents">
+    <button
+      class={[button, 'md:hidden']}
+      aria-expanded={menuOpen}
+      aria-controls="toolbar-menu"
+      onclick={() => (menuOpen = !menuOpen)}
+    >
+      Menu
+    </button>
+    <div
+      id="toolbar-menu"
+      class={[
+        menuOpen ? 'flex' : 'hidden',
+        'absolute top-full right-0 z-10 mt-2 w-max flex-col gap-2 rounded border border-slate-300 bg-white p-2 shadow-lg md:contents',
+      ]}
+    >
+      <button
+        class={button}
+        title="Copy the site out of a plan file. Walls and furniture stay as they are."
+        onclick={fromMenu(() => sitePicker.click())}
+      >
+        Import site
+      </button>
+      <button class={button} onclick={fromMenu(() => picker.click())}>Open</button>
+      <button class={button} onclick={fromMenu(exportFile)}>Export</button>
+      <button class={button} onclick={fromMenu(print)}>Print</button>
+    </div>
+  </div>
 </header>

@@ -3,10 +3,15 @@ import type { Box } from '../geometry/vec'
 import type { Category, Point } from '../model/types'
 
 const MIN_ZOOM = 0.005
-const MAX_ZOOM = 2
+export const MAX_ZOOM = 2
 const FIT_MARGIN_PX = 48
 
 export type PxPerMm = number
+
+export type TwoFingers = [Point, Point]
+
+const spread = ([a, b]: TwoFingers): number => Math.hypot(b.x - a.x, b.y - a.y)
+const between = ([a, b]: TwoFingers): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 
 export class Viewport {
   zoom = $state<PxPerMm>(0.05)
@@ -35,11 +40,21 @@ export class Viewport {
   }
 
   zoomAt(px: number, py: number, factor: number) {
-    const anchor = this.toPlan(px, py)
+    this.#zoomKeeping(this.toPlan(px, py), { x: px, y: py }, factor)
+  }
+
+  pinch(before: TwoFingers, after: TwoFingers) {
+    const apart = spread(before)
+    const factor = apart === 0 ? 1 : spread(after) / apart
+    const held = between(before)
+    this.#zoomKeeping(this.toPlan(held.x, held.y), between(after), factor)
+  }
+
+  #zoomKeeping(planPoint: Point, under: Point, factor: number) {
     const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this.zoom * factor))
     this.center = {
-      x: anchor.x - (px - this.width / 2) / zoom,
-      y: anchor.y - (py - this.height / 2) / zoom,
+      x: planPoint.x - (under.x - this.width / 2) / zoom,
+      y: planPoint.y - (under.y - this.height / 2) / zoom,
     }
     this.zoom = zoom
   }

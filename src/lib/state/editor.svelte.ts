@@ -133,6 +133,14 @@ export class Editor {
     this.revision++
   }
 
+  abandonLastChange() {
+    const previous = this.#past.at(-1)
+    if (!previous) return
+    this.#past = this.#past.slice(0, -1)
+    this.plan = previous
+    this.revision++
+  }
+
   redo() {
     const next = this.#future.at(-1)
     if (!next) return

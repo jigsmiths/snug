@@ -97,6 +97,15 @@ plan in `/data`. Mount a volume there.
 - Drag one to slide it along its wall. Height, side and type are in the side panel.
 - Furniture that stands in front of a socket or switch at its height turns amber
 
+## On a phone
+
+- Below tablet width the plan fills the screen and the side panel becomes a sheet at the bottom.
+  Tap its line to open or hide it.
+- One finger pans or drags furniture. Two fingers pinch to zoom.
+- The second toolbar row scrolls sideways. Import site, Open, Export and Print are under Menu.
+- Rotate and Flip are buttons in the sheet. Nudging and selecting several things still need a
+  keyboard.
+
 ## Keys
 
 - Drag to move, drag the background to pan, pinch or Ctrl + scroll to zoom

@@ -20,8 +20,8 @@
   import { ceilingFitting, startsOnCeiling, wallFitting } from '../model/fittings'
   import { hasSite, newId } from '../model/plan'
   import type { Fitting, FittingKind, Item, Opening, Point, Wall } from '../model/types'
-  import type { Editor } from '../state/editor.svelte'
-  import type { Display, Viewport } from '../state/viewport.svelte'
+  import type { Editor, Selection, Tool } from '../state/editor.svelte'
+  import type { Display, TwoFingers, Viewport } from '../state/viewport.svelte'
   import FittingsLayer from './FittingsLayer.svelte'
   import ItemsLayer from './ItemsLayer.svelte'
   import RoomLabels from './RoomLabels.svelte'
@@ -56,12 +56,29 @@
     | { kind: 'slide'; id: string; grab: number; downX: number; downY: number; started: boolean }
     | { kind: 'draw'; start: Point }
     | { kind: 'fitting'; id: string; downX: number; downY: number; started: boolean }
+    | { kind: 'pinch'; first: Finger; second: Finger }
+
+  interface Finger {
+    pointerId: number
+    at: Point
+  }
 
   type Draft = { kind: 'none' } | { kind: 'wall'; wall: Wall } | { kind: 'marquee'; box: Box }
 
   let svg: SVGSVGElement
   let gesture: Gesture = { kind: 'idle' }
   let draft = $state<Draft>({ kind: 'none' })
+  const pressed: Finger[] = []
+  let pressChangedPlan = false
+  let beforePress: { selection: Selection; tool: Tool } = {
+    selection: { kind: 'none' },
+    tool: { kind: 'select' },
+  }
+
+  function saveUndoPointForPress() {
+    pressChangedPlan = true
+    editor.saveUndoPoint()
+  }
 
   const floor = $derived(editor.floor)
   const otherFloors = $derived(editor.plan.floors.filter((f) => f.id !== floor.id))
@@ -156,6 +173,7 @@
     const label = nextLabel(editor.plan, labelPrefix(kind))
     const opening: Opening = { ...newOpening(kind, wall.id, offset, label), width }
     if (opening.kind === 'door') opening.opensToward = across >= 0 ? 'right' : 'left'
+    pressChangedPlan = true
     editor.addOpening(opening)
     editor.tool = { kind: 'select' }
   }
@@ -163,14 +181,18 @@
   const toGrid = (value: number) => Math.round(value / GRID_MM) * GRID_MM
 
   function placeFitting(at: Point, kind: FittingKind) {
-    if (startsOnCeiling(kind)) {
-      editor.addFitting(ceilingFitting(kind, { x: toGrid(at.x), y: toGrid(at.y) }))
-      return
-    }
+    const fitting = newFittingAt(at, kind)
+    if (!fitting) return
+    pressChangedPlan = true
+    editor.addFitting(fitting)
+  }
+
+  function newFittingAt(at: Point, kind: FittingKind): Fitting | undefined {
+    if (startsOnCeiling(kind)) return ceilingFitting(kind, { x: toGrid(at.x), y: toGrid(at.y) })
     const wall = nearestWall(at, floor.walls, OPENING_REACH_PX / viewport.zoom)
-    if (!wall) return
+    if (!wall) return undefined
     const { along, across } = wallCoordinates(wall, at)
-    editor.addFitting(wallFitting(kind, wall.id, toGrid(along), across >= 0 ? 'right' : 'left'))
+    return wallFitting(kind, wall.id, toGrid(along), across >= 0 ? 'right' : 'left')
   }
 
   function dragFitting(fitting: Fitting, to: Point) {
@@ -228,9 +250,25 @@
     return true
   }
 
+  function startPinch(first: Finger, second: Finger) {
+    if (pressChangedPlan) {
+      editor.abandonLastChange()
+      editor.selection = beforePress.selection
+      editor.tool = beforePress.tool
+      pressChangedPlan = false
+    }
+    draft = { kind: 'none' }
+    gesture = { kind: 'pinch', first, second }
+  }
+
   function onPointerDown(event: PointerEvent) {
     if (event.button !== 0) return
     svg.setPointerCapture(event.pointerId)
+    pressed.push({ pointerId: event.pointerId, at: local(event) })
+    if (pressed.length === 2) startPinch(pressed[0], pressed[1])
+    if (pressed.length > 1) return
+    pressChangedPlan = false
+    beforePress = { selection: editor.selection, tool: editor.tool }
     const tool = editor.tool
     if (tool.kind === 'wall') {
       gesture = { kind: 'draw', start: wallPointFor(event) }
@@ -279,7 +317,14 @@
   }
 
   function onPointerMove(event: PointerEvent) {
-    if (gesture.kind === 'pan') {
+    if (gesture.kind === 'pinch') {
+      const { first, second } = gesture
+      const moved = [first, second].find((finger) => finger.pointerId === event.pointerId)
+      if (!moved) return
+      const before: TwoFingers = [first.at, second.at]
+      moved.at = local(event)
+      viewport.pinch(before, [first.at, second.at])
+    } else if (gesture.kind === 'pan') {
       const dx = event.clientX - gesture.lastX
       const dy = event.clientY - gesture.lastY
       gesture.travelled += Math.hypot(dx, dy)
@@ -294,7 +339,7 @@
         const moved = Math.hypot(event.clientX - gesture.downX, event.clientY - gesture.downY)
         if (moved < CLICK_SLOP_PX) return
         gesture.started = true
-        editor.saveUndoPoint()
+        saveUndoPointForPress()
       }
       const at = local(event)
       const wanted = sub(viewport.toPlan(at.x, at.y), gesture.grab)
@@ -312,7 +357,7 @@
         const moved = Math.hypot(event.clientX - gesture.downX, event.clientY - gesture.downY)
         if (moved < CLICK_SLOP_PX) return
         gesture.started = true
-        editor.saveUndoPoint()
+        saveUndoPointForPress()
       }
       const centre =
         wallCoordinates(wall, planPoint(event)).along - gesture.grab + opening.width / 2
@@ -325,7 +370,7 @@
         const moved = Math.hypot(event.clientX - gesture.downX, event.clientY - gesture.downY)
         if (moved < CLICK_SLOP_PX) return
         gesture.started = true
-        editor.saveUndoPoint()
+        saveUndoPointForPress()
       }
       dragFitting(fitting, planPoint(event))
     } else if (gesture.kind === 'draw') {
@@ -334,7 +379,15 @@
     }
   }
 
-  function onPointerUp() {
+  function onPointerUp(event: PointerEvent) {
+    const lifted = pressed.findIndex((finger) => finger.pointerId === event.pointerId)
+    if (lifted >= 0) pressed.splice(lifted, 1)
+    if (gesture.kind === 'pinch') {
+      const { first, second } = gesture
+      const endsThePinch = [first, second].some((finger) => finger.pointerId === event.pointerId)
+      if (endsThePinch) gesture = { kind: 'idle' }
+      return
+    }
     if (gesture.kind === 'pan' && gesture.travelled < CLICK_SLOP_PX) editor.clearSelection()
     if (draft.kind === 'wall') {
       const wall = draft.wall
@@ -558,28 +611,28 @@
     class="absolute right-3 bottom-3 flex overflow-hidden rounded-md border border-slate-300 bg-white text-sm shadow-sm"
   >
     <button
-      class="px-3 py-1 hover:bg-slate-100"
+      class="px-3 py-2 hover:bg-slate-100 md:py-1"
       onclick={() => viewport.zoomBy(1 / 1.25)}
       aria-label="Zoom out"
     >
       −
     </button>
     <button
-      class="border-x border-slate-300 px-3 py-1 hover:bg-slate-100"
+      class="border-x border-slate-300 px-3 py-2 hover:bg-slate-100 md:py-1"
       onclick={() => viewport.fit(planBox())}
     >
       Fit
     </button>
     {#if hasSite(editor.plan)}
       <button
-        class="border-r border-slate-300 px-3 py-1 hover:bg-slate-100"
+        class="border-r border-slate-300 px-3 py-2 hover:bg-slate-100 md:py-1"
         onclick={() => viewport.fit(siteBox(editor.plan) ?? planBox())}
       >
         Fit site
       </button>
     {/if}
     <button
-      class="px-3 py-1 hover:bg-slate-100"
+      class="px-3 py-2 hover:bg-slate-100 md:py-1"
       onclick={() => viewport.zoomBy(1.25)}
       aria-label="Zoom in"
     >

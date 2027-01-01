@@ -1,5 +1,6 @@
 import { moveItems, turnItemsQuarter } from '../geometry/group'
 import { copySite, emptyPlan, newId } from '../model/plan'
+import { dropDeadLinks, toggleLink } from '../model/switching'
 import type {
   Fitting,
   FittingKind,
@@ -25,6 +26,7 @@ export type Tool =
   | { kind: 'wall' }
   | { kind: 'opening'; opening: 'door' | 'window' }
   | { kind: 'fitting'; fitting: FittingKind }
+  | { kind: 'choose-lights'; switchId: string }
 
 export type PressOnItem = 'selects-only-it' | 'adds-or-removes-it'
 
@@ -214,6 +216,10 @@ export class Editor {
     this.selectFitting(fitting.id)
   }
 
+  toggleSwitchLink(switchId: string, lightId: string) {
+    this.change(() => toggleLink(this.plan, switchId, lightId))
+  }
+
   selectSiteFeature(id: string) {
     this.selection = { kind: 'site', id }
   }
@@ -248,6 +254,7 @@ export class Editor {
           (f) => f.mount.kind !== 'wall' || f.mount.wallId !== selection.id,
         )
       }
+      dropDeadLinks(this.plan)
     })
     this.clearSelection()
   }

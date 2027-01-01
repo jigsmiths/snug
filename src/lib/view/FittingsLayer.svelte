@@ -1,17 +1,19 @@
 <script lang="ts">
   import { fittingPoint } from '../geometry/fittings'
   import { FITTING_CODES, fittingName } from '../model/fittings'
-  import type { Fitting, Floor } from '../model/types'
-  import type { Selection } from '../state/editor.svelte'
+  import type { Fitting, Floor, SwitchLink } from '../model/types'
+  import type { Selection, Tool } from '../state/editor.svelte'
   import type { PxPerMm } from '../state/viewport.svelte'
 
   interface Props {
     floor: Floor
+    switching: SwitchLink[]
     selection: Selection
+    tool: Tool
     zoom: PxPerMm
   }
 
-  let { floor, selection, zoom }: Props = $props()
+  let { floor, switching, selection, tool, zoom }: Props = $props()
 
   const RADIUS_PX = 8
   const TOUCH_RADIUS_PX = 20
@@ -24,6 +26,28 @@
       return at ? [{ fitting, at }] : []
     }),
   )
+
+  const inFocus = $derived(
+    tool.kind === 'choose-lights'
+      ? [tool.switchId]
+      : selection.kind === 'fitting'
+        ? [selection.id]
+        : [],
+  )
+
+  const wires = $derived(
+    switching.flatMap((link) => {
+      const from = placed.find((p) => p.fitting.id === link.switchId)
+      const to = placed.find((p) => p.fitting.id === link.lightId)
+      if (!from || !to) return []
+      const focused = inFocus.includes(link.switchId) || inFocus.includes(link.lightId)
+      return [{ link, from: from.at, to: to.at, focused }]
+    }),
+  )
+
+  const beingChosen = (fitting: Fitting): boolean =>
+    tool.kind === 'choose-lights' &&
+    switching.some((l) => l.switchId === tool.switchId && l.lightId === fitting.id)
 
   function describe(fitting: Fitting): string {
     const name = fittingName(fitting)
@@ -43,8 +67,23 @@
 </script>
 
 <g>
+  {#each wires as { link, from, to, focused } (`${link.switchId} ${link.lightId}`)}
+    <line
+      data-wire
+      x1={from.x}
+      y1={from.y}
+      x2={to.x}
+      y2={to.y}
+      class={['pointer-events-none', focused ? 'stroke-violet-600' : 'stroke-violet-300']}
+      stroke-width={focused ? 2 : 1}
+      stroke-dasharray="4 3"
+      vector-effect="non-scaling-stroke"
+    />
+  {/each}
   {#each placed as { fitting, at } (fitting.id)}
-    {const chosen = $derived(selection.kind === 'fitting' && selection.id === fitting.id)}
+    {const chosen = $derived(
+      (selection.kind === 'fitting' && selection.id === fitting.id) || beingChosen(fitting),
+    )}
     <g data-fitting={fitting.id} class={['cursor-pointer', COLOUR[fitting.kind]]}>
       <title>{describe(fitting)}</title>
       <circle

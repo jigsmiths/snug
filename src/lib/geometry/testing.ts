@@ -60,5 +60,5 @@ export function floor(parts: {
 }
 
 export function plan(floors: Floor[], stairs: Stair[] = [], site: SiteFeature[] = []): Plan {
-  return { version: 1, name: 'Test', floors, stairs, site }
+  return { version: 1, name: 'Test', floors, stairs, site, switching: [] }
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { wallFrame } from '../geometry/walls'
   import { FITTING_NAMES } from '../model/fittings'
+  import { lightsSwitchedBy, switchesOf } from '../model/switching'
   import type { Fitting, FittingKind } from '../model/types'
   import type { Editor } from '../state/editor.svelte'
   import NumberField from './NumberField.svelte'
@@ -19,6 +20,17 @@
   })
   const edit = (apply: (fitting: Fitting) => void) => editor.change(() => apply(fitting))
   const clamp = (value: number) => Math.max(0, Math.min(wallLength, value))
+
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+  const choosing = $derived(
+    editor.tool.kind === 'choose-lights' && editor.tool.switchId === fitting.id,
+  )
+  const switched = $derived.by(() => {
+    const lights = lightsSwitchedBy(editor.plan, fitting.id)
+    const elsewhere = lights.filter((light) => light.floorId !== editor.floor.id).length
+    const total = `Turns on ${count(lights.length, 'light', 'lights')}`
+    return elsewhere > 0 ? `${total}, ${elsewhere} of them on another floor.` : `${total}.`
+  })
 </script>
 
 <section class="flex flex-col gap-2">
@@ -77,6 +89,32 @@
     />
   {/if}
 </section>
+
+{#if fitting.kind === 'switch'}
+  <section class="flex flex-col gap-2 text-sm">
+    <p>{switched}</p>
+    {#if choosing}
+      <p class="text-xs text-slate-500">Click lights to add or remove them.</p>
+      <button
+        class="rounded border border-slate-800 bg-slate-800 px-2 py-1 text-white"
+        onclick={() => (editor.tool = { kind: 'select' })}
+      >
+        Done
+      </button>
+    {:else}
+      <button
+        class="rounded border border-slate-300 px-2 py-1 hover:bg-slate-100"
+        onclick={() => (editor.tool = { kind: 'choose-lights', switchId: fitting.id })}
+      >
+        Choose lights
+      </button>
+    {/if}
+  </section>
+{:else if fitting.kind === 'light'}
+  <section class="text-sm">
+    <p>{count(switchesOf(editor.plan, fitting.id).length, 'switch', 'switches')} turn it on.</p>
+  </section>
+{/if}
 
 <section class="flex flex-col gap-2 text-sm">
   <p class="text-xs text-slate-500">

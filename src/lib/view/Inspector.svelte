@@ -316,6 +316,16 @@
       <FittingPanel {editor} fitting={editor.selectedFitting} />
     {:else if editor.selectedSiteFeature}
       <SitePanel feature={editor.selectedSiteFeature} />
+    {:else if editor.tool.kind === 'choose-lights'}
+      <section class="flex flex-col gap-2 text-sm">
+        <p>Choosing lights for a switch on another floor. Click lights to add or remove them.</p>
+        <button
+          class="rounded border border-slate-800 bg-slate-800 px-2 py-1 text-white"
+          onclick={() => (editor.tool = { kind: 'select' })}
+        >
+          Done
+        </button>
+      </section>
     {:else}
       <section class="flex flex-col gap-2 text-sm text-slate-600">
         <h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">

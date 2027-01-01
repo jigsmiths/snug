@@ -18,6 +18,7 @@
   } from '../geometry/walls'
   import { defaultWidth, labelPrefix, newOpening, nextLabel } from '../model/openings'
   import { ceilingFitting, startsOnCeiling, wallFitting } from '../model/fittings'
+  import { liveLinks } from '../model/switching'
   import { hasSite, newId } from '../model/plan'
   import type { Fitting, FittingKind, Item, Opening, Point, Wall } from '../model/types'
   import type { Editor, Selection, Tool } from '../state/editor.svelte'
@@ -318,6 +319,16 @@
       placeFitting(planPoint(event), tool.fitting, openingReach(event))
       return
     }
+    if (tool.kind === 'choose-lights') {
+      const fitting = (event.target as Element).closest<SVGElement>('[data-fitting]')
+      if (fitting?.dataset.fitting) {
+        pressChangedPlan = true
+        editor.toggleSwitchLink(tool.switchId, fitting.dataset.fitting)
+      } else {
+        gesture = panFrom(event, 'keeps')
+      }
+      return
+    }
     const hit = (event.target as Element).closest<SVGElement>('[data-item]')
     const item = hit ? floor.items.find((i) => i.id === hit.dataset.item) : undefined
     if (editor.pressOnItem === 'adds-or-removes-it') {
@@ -538,7 +549,13 @@
     <WallsLayer {floor} selection={editor.selection} zoom={viewport.zoom} />
 
     {#if display.fittings}
-      <FittingsLayer {floor} selection={editor.selection} zoom={viewport.zoom} />
+      <FittingsLayer
+        {floor}
+        switching={liveLinks(editor.plan)}
+        selection={editor.selection}
+        tool={editor.tool}
+        zoom={viewport.zoom}
+      />
     {/if}
 
     {#if draft.kind === 'wall'}

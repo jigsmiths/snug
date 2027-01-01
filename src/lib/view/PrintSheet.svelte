@@ -9,6 +9,7 @@
     type Sheet,
   } from '../geometry/print'
   import type { Box } from '../geometry/vec'
+  import { liveLinks } from '../model/switching'
   import type { Floor, Plan } from '../model/types'
   import type { Display } from '../state/viewport.svelte'
   import FittingsLayer from './FittingsLayer.svelte'
@@ -31,6 +32,7 @@
   const CSS_PX_PER_MM = 96 / 25.4
   const MM_PER_M = 1000
   const NOTHING_SELECTED = { kind: 'none' } as const
+  const NO_TOOL_IN_USE = { kind: 'select' } as const
   const NO_CONFLICTS = new Map<string, never[]>()
 
   const page = $derived(pageSize(settings.paper, settings.orientation))
@@ -67,7 +69,13 @@
         <ItemsLayer {floor} {display} {zoom} conflicts={NO_CONFLICTS} sizes={settings.itemSizes} />
         <WallsLayer {floor} selection={NOTHING_SELECTED} {zoom} />
         {#if display.fittings}
-          <FittingsLayer {floor} selection={NOTHING_SELECTED} {zoom} />
+          <FittingsLayer
+            {floor}
+            switching={liveLinks(plan)}
+            selection={NOTHING_SELECTED}
+            tool={NO_TOOL_IN_USE}
+            {zoom}
+          />
         {/if}
         {#if display.roomLabels}
           <RoomLabels {floor} stairs={plan.stairs} />

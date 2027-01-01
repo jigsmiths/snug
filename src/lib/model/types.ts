@@ -12,6 +12,12 @@ export interface Plan {
   floors: Floor[]
   stairs: Stair[]
   site: SiteFeature[]
+  switching: SwitchLink[]
+}
+
+export interface SwitchLink {
+  switchId: string
+  lightId: string
 }
 
 export type SiteKind = 'boundary' | 'building-line' | 'paving' | 'pergola' | 'post' | 'service'

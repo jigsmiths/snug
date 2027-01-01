@@ -38,6 +38,8 @@ one plan in `.data/`, and every browser that opens it sees and edits that plan.
 - A browser looks for the others' changes every 30 seconds and when its window gets focus.
 - If two people change the plan at once, the second save is refused. That person chooses between
   "Load theirs" and "Keep mine".
+- Every change saves itself, and the toolbar says "Saved" once it has. A save that fails is tried
+  again until it works, with up to 30 seconds between tries.
 - The server keeps the last 20 saves as files, named by revision.
 - The server has no login of its own. Put it behind one.
 

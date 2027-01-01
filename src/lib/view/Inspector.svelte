@@ -4,6 +4,7 @@
   import { shapeSize } from '../geometry/shapes'
   import { wallFrame } from '../geometry/walls'
   import { fittingName } from '../model/fittings'
+  import { APP_VERSION } from '../version'
   import { OPENING_NAMES } from '../model/openings'
   import { convertShape } from '../model/presets'
   import type { Category, Item, Shape } from '../model/types'
@@ -399,6 +400,8 @@
           <p class="text-slate-500">Nothing overlaps.</p>
         {/each}
       </section>
+
+      <p class="text-xs text-slate-400">snug {APP_VERSION}</p>
     {/if}
   </div>
 </aside>

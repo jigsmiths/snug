@@ -104,8 +104,10 @@ plan in `/data`. Mount a volume there.
 - One finger pans or drags furniture. Two fingers pinch to zoom.
 - Below 1280 px wide the toolbar has two rows. The second scrolls sideways, and Import site,
   Open, Export and Print are under Menu.
-- Rotate and Flip are buttons in the sheet. Nudging and selecting several things still need a
-  keyboard.
+- Tap an item and a bar above the plan offers nudge arrows, Rotate, Flip, Duplicate and Delete.
+- To select several items, pick Select several under Menu and tap each one, then tap Done. Or
+  hold a finger on empty floor until a box appears and drag it over them.
+- A tap near a wall, door or socket selects it, so you need not hit it exactly.
 
 ## Keys
 

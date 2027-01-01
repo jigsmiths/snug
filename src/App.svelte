@@ -1,22 +1,21 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { moveItems, turnItemsQuarter } from './lib/geometry/group'
   import { drawingArea, grow, layOut, type PrintSettings } from './lib/geometry/print'
   import { EMPTY_PLAN_BOX, houseBox, siteBox } from './lib/geometry/site'
   import { hasSite, parsePlan } from './lib/model/plan'
   import { itemFromPreset, PRESETS } from './lib/model/presets'
-  import { Editor } from './lib/state/editor.svelte'
+  import { Editor, NUDGE_MM } from './lib/state/editor.svelte'
   import { browserStore, serverStore } from './lib/state/storage'
   import { Autosave, type SaveStatus } from './lib/state/autosave'
   import { PlanSync } from './lib/state/sync'
   import { Display, Viewport } from './lib/state/viewport.svelte'
+  import ActionBar from './lib/view/ActionBar.svelte'
   import Canvas from './lib/view/Canvas.svelte'
   import Inspector from './lib/view/Inspector.svelte'
   import PrintDialog from './lib/view/PrintDialog.svelte'
   import PrintSheet from './lib/view/PrintSheet.svelte'
   import Toolbar from './lib/view/Toolbar.svelte'
 
-  const NUDGE_MM = 10
   const BIG_NUDGE_MM = 100
   const DOOR_SWING_ROOM_MM = 1000
   const LOOK_FOR_THEIR_CHANGES_MS = 30_000
@@ -166,27 +165,21 @@
     if (command) return
     if (event.key === 'Escape') {
       editor.tool = { kind: 'select' }
+      editor.pressOnItem = 'selects-only-it'
       editor.clearSelection()
       return
     }
-    const items = editor.selectedItems
-    if (items.length === 0) {
-      if (event.key === 'Delete' || event.key === 'Backspace') editor.removeSelected()
-      return
-    }
-    if (items.some((item) => item.locked)) return
-    const only = editor.selectedItem
     if (event.key === 'Delete' || event.key === 'Backspace') {
       editor.removeSelected()
     } else if (event.key.toLowerCase() === 'r') {
-      editor.change(() => turnItemsQuarter(items))
-    } else if (event.key.toLowerCase() === 'f' && only) {
-      editor.change(() => (only.flipped = !only.flipped))
-    } else if (event.key in ARROWS) {
+      editor.turnSelected()
+    } else if (event.key.toLowerCase() === 'f') {
+      editor.flipSelected()
+    } else if (event.key in ARROWS && editor.selectedItems.length > 0) {
       event.preventDefault()
       const [dx, dy] = ARROWS[event.key]
       const step = event.shiftKey ? BIG_NUDGE_MM : NUDGE_MM
-      editor.change(() => moveItems(items, { x: dx * step, y: dy * step }))
+      editor.nudgeSelected({ x: dx * step, y: dy * step })
     }
   }
 </script>
@@ -238,8 +231,9 @@
     </p>
   {/if}
   <main class="flex min-h-0 flex-1 flex-col md:flex-row">
-    <div class="min-h-0 min-w-0 flex-1">
+    <div class="relative min-h-0 min-w-0 flex-1">
       <Canvas {editor} {viewport} {display} />
+      <ActionBar {editor} />
     </div>
     <Inspector {editor} {display} />
   </main>

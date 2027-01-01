@@ -1,5 +1,62 @@
 import { describe, expect, it } from 'vitest'
-import { Editor } from './editor.svelte'
+import { itemFromPreset, PRESETS } from '../model/presets'
+import { Editor, NUDGE_MM } from './editor.svelte'
+
+const SPACING_MM = 2000
+
+function editorWithItems(count: number): Editor {
+  const editor = new Editor()
+  for (let i = 0; i < count; i++) {
+    editor.addItem(itemFromPreset(PRESETS[0], { x: i * SPACING_MM, y: 0 }))
+  }
+  editor.selectItems(editor.floor.items.map((item) => item.id))
+  return editor
+}
+
+describe('Editor actions on the selected items', () => {
+  it('nudges every selected item as one undoable change', () => {
+    const editor = editorWithItems(2)
+
+    editor.nudgeSelected({ x: NUDGE_MM, y: 0 })
+
+    expect(editor.floor.items.map((item) => item.center.x)).toEqual([
+      NUDGE_MM,
+      SPACING_MM + NUDGE_MM,
+    ])
+    editor.undo()
+    expect(editor.floor.items.map((item) => item.center.x)).toEqual([0, SPACING_MM])
+  })
+
+  it('turns the selected item a quarter', () => {
+    const editor = editorWithItems(1)
+
+    editor.turnSelected()
+
+    expect(editor.floor.items[0].rotation).toBe(90)
+  })
+
+  it('flips one item but not a group', () => {
+    const one = editorWithItems(1)
+    const group = editorWithItems(2)
+
+    one.flipSelected()
+    group.flipSelected()
+
+    expect(one.floor.items[0].flipped).toBe(true)
+    expect(group.floor.items.map((item) => item.flipped)).toEqual([false, false])
+  })
+
+  it('leaves the group alone when one of its items is locked', () => {
+    const editor = editorWithItems(2)
+    editor.floor.items[1].locked = true
+
+    editor.nudgeSelected({ x: NUDGE_MM, y: 0 })
+    editor.turnSelected()
+
+    expect(editor.floor.items.map((item) => item.center.x)).toEqual([0, SPACING_MM])
+    expect(editor.floor.items.map((item) => item.rotation)).toEqual([0, 0])
+  })
+})
 
 describe('Editor.abandonLastChange', () => {
   it('takes the change back without offering it as a redo', () => {

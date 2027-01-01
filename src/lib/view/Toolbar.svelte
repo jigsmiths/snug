@@ -71,6 +71,7 @@
   }
 
   let menuOpen = $state(false)
+  const selectingSeveral = $derived(editor.pressOnItem === 'adds-or-removes-it')
 
   const fromMenu = (action: () => void) => () => {
     menuOpen = false
@@ -150,6 +151,22 @@
           'absolute top-full right-0 z-10 mt-2 w-max flex-col gap-2 rounded border border-slate-300 bg-white p-2 shadow-lg xl:contents',
         ]}
       >
+        <button
+          class={[
+            button,
+            afterTheTools,
+            'xl:hidden xl:pointer-coarse:block',
+            selectingSeveral && 'bg-slate-800 text-white',
+          ]}
+          aria-pressed={selectingSeveral}
+          title="Tap items to add them to the selection or take them out"
+          onclick={fromMenu(() => {
+            editor.tool = { kind: 'select' }
+            editor.pressOnItem = selectingSeveral ? 'selects-only-it' : 'adds-or-removes-it'
+          })}
+        >
+          Select several
+        </button>
         <button
           class={[button, afterTheTools]}
           title="Copy the site out of a plan file. Walls and furniture stay as they are."

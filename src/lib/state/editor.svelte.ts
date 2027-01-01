@@ -1,3 +1,4 @@
+import { moveItems, turnItemsQuarter } from '../geometry/group'
 import { copySite, emptyPlan, newId } from '../model/plan'
 import type {
   Fitting,
@@ -6,6 +7,7 @@ import type {
   Item,
   Opening,
   Plan,
+  Point,
   SiteFeature,
   Wall,
 } from '../model/types'
@@ -24,6 +26,10 @@ export type Tool =
   | { kind: 'opening'; opening: 'door' | 'window' }
   | { kind: 'fitting'; fitting: FittingKind }
 
+export type PressOnItem = 'selects-only-it' | 'adds-or-removes-it'
+
+export const NUDGE_MM = 10
+
 const HISTORY_LIMIT = 100
 const DUPLICATE_OFFSET_MM = 300
 
@@ -32,6 +38,7 @@ export class Editor {
   floorId = $state('')
   selection = $state<Selection>({ kind: 'none' })
   tool = $state<Tool>({ kind: 'select' })
+  pressOnItem = $state<PressOnItem>('selects-only-it')
   revision = $state(0)
   openCount = $state(0)
 
@@ -243,6 +250,26 @@ export class Editor {
       }
     })
     this.clearSelection()
+  }
+
+  get canMoveSelectedItems(): boolean {
+    const items = this.selectedItems
+    return items.length > 0 && !items.some((item) => item.locked)
+  }
+
+  turnSelected() {
+    const items = this.selectedItems
+    if (this.canMoveSelectedItems) this.change(() => turnItemsQuarter(items))
+  }
+
+  nudgeSelected(by: Point) {
+    const items = this.selectedItems
+    if (this.canMoveSelectedItems) this.change(() => moveItems(items, by))
+  }
+
+  flipSelected() {
+    const only = this.selectedItem
+    if (only && !only.locked) this.change(() => (only.flipped = !only.flipped))
   }
 
   duplicateSelected() {

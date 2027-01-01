@@ -41,7 +41,15 @@ export interface Floor {
   fittings: Fitting[]
 }
 
-export type FittingKind = 'socket' | 'double-socket' | 'switch' | 'tv' | 'data' | 'light'
+export type FittingKind =
+  | 'socket'
+  | 'double-socket'
+  | 'switch'
+  | 'tv'
+  | 'data'
+  | 'light'
+  | 'distribution-board'
+  | 'extractor-fan'
 
 export type Mount =
   | { kind: 'wall'; wallId: string; offset: Mm; side: Side; height: Mm }

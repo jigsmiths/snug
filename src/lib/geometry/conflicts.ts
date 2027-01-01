@@ -1,5 +1,5 @@
 import type { Floor, Item, Plan, Point } from '../model/types'
-import { FITTING_NAMES } from '../model/fittings'
+import { fittingName } from '../model/fittings'
 import { accessZone } from './fittings'
 import { clearances, type Obstacle } from './gaps'
 import { anyOverlap, TOUCH_TOLERANCE_MM } from './overlap'
@@ -140,7 +140,7 @@ export function findConflicts(plan: Plan, floor: Floor): Map<string, Conflict[]>
       const zone = accessZone(floor, fitting)
       if (!zone || zone.height <= item.bottom || zone.height >= item.top) continue
       if (anyOverlap(mine, [zone.polygon])) {
-        const name = FITTING_NAMES[fitting.kind].toLowerCase()
+        const name = fittingName(fitting).toLowerCase()
         found.set(fitting.id, { severity: 'warning', message: `Covers a ${name}` })
       }
     }

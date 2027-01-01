@@ -93,7 +93,7 @@ plan in `/data`. Mount a volume there.
 ## Sockets, switches and lights
 
 - Pick one from the Electrical menu, then click a wall. It stays active so you can place several.
-  Ceiling lights go anywhere.
+  Lights and extractor fans go anywhere on the ceiling. Distribution boards go on a wall.
 - Drag one to slide it along its wall. Height, side and type are in the side panel.
 - Furniture that stands in front of a socket or switch at its height turns amber
 

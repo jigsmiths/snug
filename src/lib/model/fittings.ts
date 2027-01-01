@@ -7,7 +7,14 @@ export const FITTING_NAMES: Record<FittingKind, string> = {
   switch: 'Light switch',
   tv: 'TV point',
   data: 'Data point',
-  light: 'Ceiling light',
+  light: 'Light',
+  'distribution-board': 'Distribution board',
+  'extractor-fan': 'Extractor fan',
+}
+
+export function fittingName(fitting: Fitting): string {
+  if (fitting.kind !== 'light') return FITTING_NAMES[fitting.kind]
+  return fitting.mount.kind === 'wall' ? 'Wall light' : 'Ceiling light'
 }
 
 export const FITTING_CODES: Record<FittingKind, string> = {
@@ -17,6 +24,8 @@ export const FITTING_CODES: Record<FittingKind, string> = {
   tv: 'TV',
   data: 'D',
   light: '×',
+  'distribution-board': 'DB',
+  'extractor-fan': 'EF',
 }
 
 const DEFAULT_HEIGHT_MM: Record<FittingKind, number> = {
@@ -26,6 +35,8 @@ const DEFAULT_HEIGHT_MM: Record<FittingKind, number> = {
   tv: 1100,
   data: 300,
   light: 2400,
+  'distribution-board': 1500,
+  'extractor-fan': 2400,
 }
 
 export function wallFitting(
@@ -45,4 +56,5 @@ export function ceilingFitting(kind: FittingKind, at: Point): Fitting {
   return { id: newId(), kind, mount: { kind: 'ceiling', at } }
 }
 
-export const startsOnCeiling = (kind: FittingKind): boolean => kind === 'light'
+export const startsOnCeiling = (kind: FittingKind): boolean =>
+  kind === 'light' || kind === 'extractor-fan'

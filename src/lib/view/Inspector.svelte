@@ -3,7 +3,7 @@
   import { groupBox } from '../geometry/group'
   import { shapeSize } from '../geometry/shapes'
   import { wallFrame } from '../geometry/walls'
-  import { FITTING_NAMES } from '../model/fittings'
+  import { fittingName } from '../model/fittings'
   import { OPENING_NAMES } from '../model/openings'
   import { convertShape } from '../model/presets'
   import type { Category, Item, Shape } from '../model/types'
@@ -44,7 +44,7 @@
       const opening = editor.selectedOpening
       return `${OPENING_NAMES[opening.kind]} ${opening.label}, ${Math.round(opening.width)} mm wide`
     }
-    if (editor.selectedFitting) return FITTING_NAMES[editor.selectedFitting.kind]
+    if (editor.selectedFitting) return fittingName(editor.selectedFitting)
     if (editor.selectedSiteFeature) return editor.selectedSiteFeature.name
     return editor.floor.name
   })

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { fittingPoint } from '../geometry/fittings'
-  import { FITTING_CODES, FITTING_NAMES } from '../model/fittings'
+  import { FITTING_CODES, fittingName } from '../model/fittings'
   import type { Fitting, Floor } from '../model/types'
   import type { Selection } from '../state/editor.svelte'
   import type { PxPerMm } from '../state/viewport.svelte'
@@ -26,7 +26,7 @@
   )
 
   function describe(fitting: Fitting): string {
-    const name = FITTING_NAMES[fitting.kind]
+    const name = fittingName(fitting)
     return fitting.mount.kind === 'wall' ? `${name} at ${fitting.mount.height} mm` : name
   }
 
@@ -37,6 +37,8 @@
     tv: 'stroke-sky-600 fill-sky-700',
     data: 'stroke-sky-600 fill-sky-700',
     light: 'stroke-amber-500 fill-amber-600',
+    'distribution-board': 'stroke-rose-600 fill-rose-700',
+    'extractor-fan': 'stroke-teal-600 fill-teal-700',
   }
 </script>
 

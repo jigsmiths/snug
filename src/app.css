@@ -10,6 +10,15 @@ body {
   overscroll-behavior: none;
 }
 
+/* iOS zooms the page when a focused field's text is smaller than 16px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media print {
   html,
   body,

@@ -237,8 +237,8 @@
       </span>
     </p>
   {/if}
-  <main class="flex min-h-0 flex-1">
-    <div class="min-w-0 flex-1">
+  <main class="flex min-h-0 flex-1 flex-col md:flex-row">
+    <div class="min-h-0 min-w-0 flex-1">
       <Canvas {editor} {viewport} {display} />
     </div>
     <Inspector {editor} {display} />

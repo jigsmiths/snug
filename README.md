@@ -61,7 +61,9 @@ plan in `/data`. Mount a volume there.
   rooms and the footprint including walls. Untick a room, such as the garage, to leave it out.
 - Doors and gaps do not join rooms. Names that share one space share one area.
 - A space with a missing wall reads as not walled in. Perimeter walls do not enclose a room.
+- Low walls divide rooms like full-height ones
 - The stair opening is taken out of the upper floor
+- A room's note from the plan file shows in the panel as the drawing's figure, not on the canvas
 
 ## Site
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Floor, RoomLabel, Stair, Wall } from '../model/types'
 import { areaByFirstRoom, floorAreas, squareMetres, type Measure } from './areas'
-import { floor, wall } from './testing'
+import { floor, TEST_WALL_THICKNESS_MM as THICK, wall } from './testing'
 
 const room = (name: string, x: number, y: number): RoomLabel => ({
   id: name,
@@ -26,8 +26,32 @@ const measures = (of: Floor, stairs: Stair[] = []): Record<string, Measure> =>
 
 const enclosed = (area: number): Measure => ({ kind: 'enclosed', area })
 
-const box = ring('box', 0, 0, 4000, 3000)
-const INSIDE_BOX_MM2 = 3800 * 2800
+const BOX_WIDTH = 4000
+const BOX_DEPTH = 3000
+const box = ring('box', 0, 0, BOX_WIDTH, BOX_DEPTH)
+const INSIDE_DEPTH = BOX_DEPTH - THICK
+const INSIDE_BOX_MM2 = (BOX_WIDTH - THICK) * INSIDE_DEPTH
+
+const DIVIDER_X = 1000
+const divider = wall('divider', DIVIDER_X, 0, DIVIDER_X, BOX_DEPTH)
+const WEST_OF_DIVIDER_MM2 = (DIVIDER_X - THICK) * INSIDE_DEPTH
+const EAST_OF_DIVIDER_MM2 = (BOX_WIDTH - DIVIDER_X - THICK) * INSIDE_DEPTH
+
+const stair = (rotation: number): Stair => ({
+  id: 'stair',
+  lowerFloorId: 'ground',
+  upperFloorId: 'first',
+  center: { x: 2000, y: 1500 },
+  rotation,
+  run: 1000,
+  width: 800,
+  risers: 6,
+  riserHeight: 180,
+  voidBeyondFoot: 200,
+})
+const STAIR_OPENING_MM2 = (1000 + 200) * 800
+
+const firstFloor = (): Floor => ({ ...withRooms(box, [room('Landing', 500, 500)]), id: 'first' })
 
 describe('floorAreas', () => {
   it('measures a room between the inside faces of its walls', () => {
@@ -37,20 +61,25 @@ describe('floorAreas', () => {
   })
 
   it('measures rooms on either side of a shared wall separately', () => {
-    const divider = wall('divider', 1000, 0, 1000, 3000)
     const plan = withRooms(
       [...box, divider],
       [room('Bath', 500, 1500), room('Bedroom', 2500, 1500)],
     )
 
     expect(measures(plan)).toEqual({
-      Bath: enclosed(800 * 2800),
-      Bedroom: enclosed(2800 * 2800),
+      Bath: enclosed(WEST_OF_DIVIDER_MM2),
+      Bedroom: enclosed(EAST_OF_DIVIDER_MM2),
     })
   })
 
+  it('lets a low wall divide rooms like a full-height one', () => {
+    const low: Wall = { ...divider, height: { kind: 'low', height: 1000 } }
+    const plan = withRooms([...box, low], [room('Bath', 500, 1500)])
+
+    expect(measures(plan)).toEqual({ Bath: enclosed(WEST_OF_DIVIDER_MM2) })
+  })
+
   it('does not join rooms through a door', () => {
-    const divider = wall('divider', 1000, 0, 1000, 3000)
     const plan: Floor = {
       ...withRooms([...box, divider], [room('Bath', 500, 1500)]),
       openings: [
@@ -67,21 +96,25 @@ describe('floorAreas', () => {
       ],
     }
 
-    expect(measures(plan)).toEqual({ Bath: enclosed(800 * 2800) })
+    expect(measures(plan)).toEqual({ Bath: enclosed(WEST_OF_DIVIDER_MM2) })
   })
 
   it('measures an L-shaped room', () => {
+    const stepX = 2000
+    const stepY = 1500
     const walls = [
-      wall('north', 0, 0, 4000, 0),
-      wall('east', 4000, 0, 4000, 1500),
-      wall('step south', 2000, 1500, 4000, 1500),
-      wall('step east', 2000, 1500, 2000, 3000),
-      wall('south', 0, 3000, 2000, 3000),
-      wall('west', 0, 0, 0, 3000),
+      wall('north', 0, 0, BOX_WIDTH, 0),
+      wall('east', BOX_WIDTH, 0, BOX_WIDTH, stepY),
+      wall('step south', stepX, stepY, BOX_WIDTH, stepY),
+      wall('step east', stepX, stepY, stepX, BOX_DEPTH),
+      wall('south', 0, BOX_DEPTH, stepX, BOX_DEPTH),
+      wall('west', 0, 0, 0, BOX_DEPTH),
     ]
     const plan = withRooms(walls, [room('Lounge', 1000, 2000)])
 
-    expect(measures(plan)).toEqual({ Lounge: enclosed(3800 * 1300 + 1800 * 1500) })
+    const acrossTheTop = (BOX_WIDTH - THICK) * (stepY - THICK)
+    const downTheLeg = (stepX - THICK) * (BOX_DEPTH - stepY)
+    expect(measures(plan)).toEqual({ Lounge: enclosed(acrossTheTop + downTheLeg) })
   })
 
   it('gives names in one space one shared area', () => {
@@ -102,13 +135,13 @@ describe('floorAreas', () => {
   })
 
   it('reports a name that sits inside a wall', () => {
-    const plan = withRooms(box, [room('Misplaced', 2000, 50)])
+    const plan = withRooms(box, [room('Misplaced', 2000, THICK / 4)])
 
     expect(measures(plan)).toEqual({ Misplaced: { kind: 'inside-wall' } })
   })
 
   it('does not let a perimeter wall enclose a space', () => {
-    const yard = ring('yard', 0, 0, 4000, 3000).map((w): Wall => ({ ...w, role: 'perimeter' }))
+    const yard = box.map((w): Wall => ({ ...w, role: 'perimeter' }))
 
     expect(measures(withRooms(yard, [room('Yard', 2000, 1500)]))).toEqual({
       Yard: { kind: 'open' },
@@ -116,31 +149,29 @@ describe('floorAreas', () => {
   })
 
   it('takes the stair opening out of the upper floor only', () => {
-    const stair: Stair = {
-      id: 'stair',
-      lowerFloorId: 'ground',
-      upperFloorId: 'first',
-      center: { x: 2000, y: 1500 },
-      rotation: 0,
-      run: 1000,
-      width: 800,
-      risers: 6,
-      riserHeight: 180,
-      voidBeyondFoot: 200,
-    }
     const ground = withRooms(box, [room('Hall', 500, 500)])
-    const first: Floor = { ...withRooms(box, [room('Landing', 500, 500)]), id: 'first' }
 
-    expect(measures(ground, [stair])).toEqual({ Hall: enclosed(INSIDE_BOX_MM2) })
-    expect(measures(first, [stair])).toEqual({ Landing: enclosed(INSIDE_BOX_MM2 - 1200 * 800) })
+    expect(measures(ground, [stair(0)])).toEqual({ Hall: enclosed(INSIDE_BOX_MM2) })
+    expect(measures(firstFloor(), [stair(0)])).toEqual({
+      Landing: enclosed(INSIDE_BOX_MM2 - STAIR_OPENING_MM2),
+    })
+  })
+
+  it('leaves the opening of an angled stair in and says how many', () => {
+    const areas = floorAreas(firstFloor(), [stair(30)])
+
+    expect(areas.angledStairsLeftOut).toBe(1)
+    expect(areas.spaces[0].measure).toEqual(enclosed(INSIDE_BOX_MM2))
   })
 
   it('counts the walls, their corners and the rooms in the footprint', () => {
-    expect(floorAreas(withRooms(box, []), []).footprint).toBe(4200 * 3200)
+    expect(floorAreas(withRooms(box, []), []).footprint).toBe(
+      (BOX_WIDTH + THICK) * (BOX_DEPTH + THICK),
+    )
   })
 
   it('leaves angled walls out and says how many', () => {
-    const angled = wall('angled', 0, 0, 4000, 3000)
+    const angled = wall('angled', 0, 0, BOX_WIDTH, BOX_DEPTH)
 
     const areas = floorAreas(withRooms([...box, angled], [room('Bedroom', 3000, 500)]), [])
 
@@ -163,6 +194,6 @@ describe('areaByFirstRoom', () => {
 
 describe('squareMetres', () => {
   it('shows two decimals', () => {
-    expect(squareMetres(INSIDE_BOX_MM2)).toBe('10.64 m²')
+    expect(squareMetres(10_640_000)).toBe('10.64 m²')
   })
 })

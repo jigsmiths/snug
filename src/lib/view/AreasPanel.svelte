@@ -95,6 +95,11 @@
       out, so rooms beside them may read as not walled in.
     </p>
   {/if}
+  {#if here.angledStairsLeftOut > 0}
+    <p class="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">
+      The opening of an angled stair is not taken out of this floor.
+    </p>
+  {/if}
   <p class="text-xs text-slate-500">
     Rooms are measured between wall faces. Untick a room, such as the garage, to leave it out of the
     totals.

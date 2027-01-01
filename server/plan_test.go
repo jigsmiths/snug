@@ -157,7 +157,7 @@ func TestServesTheApp(t *testing.T) {
 	if err := os.WriteFile(static+"/index.html", []byte("<title>snug</title>"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	handler := newHandler(&planStore{dir: t.TempDir()}, static)
+	handler := newHandler(&planStore{dir: t.TempDir()}, drawingStore{dir: t.TempDir()}, static)
 	response := httptest.NewRecorder()
 
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -171,7 +171,7 @@ type api struct{ handler http.Handler }
 
 func newAPI(t *testing.T) api {
 	t.Helper()
-	return api{newHandler(&planStore{dir: t.TempDir()}, t.TempDir())}
+	return api{newHandler(&planStore{dir: t.TempDir()}, drawingStore{dir: t.TempDir()}, t.TempDir())}
 }
 
 func (a api) do(t *testing.T, method, path, ifMatch, body string) *httptest.ResponseRecorder {

@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -17,6 +18,7 @@ const (
 	maxPlanBytes      = 16 << 20
 	readHeaderTimeout = 10 * time.Second
 	dataDirMode       = 0o700
+	drawingsFolder    = "drawings"
 )
 
 func main() {
@@ -30,14 +32,14 @@ func main() {
 	}
 	server := &http.Server{
 		Addr:              *addr,
-		Handler:           newHandler(&planStore{dir: *data}, *static),
+		Handler:           newHandler(&planStore{dir: *data}, drawingStore{dir: filepath.Join(*data, drawingsFolder)}, *static),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	log.Printf("snug is listening on %s", *addr)
 	log.Fatal(server.ListenAndServe())
 }
 
-func newHandler(store *planStore, static string) http.Handler {
+func newHandler(store *planStore, drawings drawingStore, static string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/plan", func(w http.ResponseWriter, _ *http.Request) {
 		saved, found, err := store.current()
@@ -82,6 +84,31 @@ func newHandler(store *planStore, static string) http.Handler {
 			serverError(w, err)
 		default:
 			respond(w, http.StatusOK, atRevision{revision})
+		}
+	})
+	mux.HandleFunc("PUT /api/drawings/{name}", func(w http.ResponseWriter, r *http.Request) {
+		err := drawings.save(r.PathValue("name"), r.Body)
+		switch {
+		case errors.Is(err, errNotADrawing), errors.Is(err, errBadDrawingName):
+			http.Error(w, err.Error(), http.StatusBadRequest)
+		case err != nil:
+			serverError(w, err)
+		default:
+			w.WriteHeader(http.StatusNoContent)
+		}
+	})
+	mux.HandleFunc("GET /plans/{name}", func(w http.ResponseWriter, r *http.Request) {
+		drawing, err := drawings.open(r.PathValue("name"))
+		switch {
+		case errors.Is(err, errNoSuchDrawing):
+			http.NotFound(w, r)
+		case err != nil:
+			serverError(w, err)
+		default:
+			defer func() { _ = drawing.Close() }()
+			w.Header().Set("Content-Type", pngContentType)
+			w.Header().Set("Cache-Control", "private, no-cache")
+			http.ServeContent(w, r, "", time.Time{}, drawing)
 		}
 	})
 	mux.Handle("/", http.FileServer(http.Dir(static)))

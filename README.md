@@ -41,6 +41,9 @@ one plan in `.data/`, and every browser that opens it sees and edits that plan.
 - Every change saves itself, and the toolbar says "Saved" once it has. A save that fails is tried
   again until it works, with up to 30 seconds between tries.
 - The server keeps the last 20 saves as files, named by revision.
+- A plan's original drawings are not part of the build. Upload each one once and the server keeps
+  it beside the plan and serves it at `/plans/<name>`:
+  `curl -X PUT --data-binary @ground.png http://localhost:8080/api/drawings/ground.png`
 - The server has no login of its own. Put it behind one.
 
 The image at `ghcr.io/jigsmiths/snug` runs the same server on port 8080 as user 1000 and keeps the

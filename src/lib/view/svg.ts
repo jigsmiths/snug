@@ -1,0 +1,5 @@
+import type { Point } from '../model/types'
+
+export const points = (polygon: Point[]): string => polygon.map((p) => `${p.x},${p.y}`).join(' ')
+
+export const midpoint = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })

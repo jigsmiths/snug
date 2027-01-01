@@ -1,0 +1,95 @@
+# snug
+
+Plan a house to scale in the browser. Load a floor plan, then add, resize, rotate and drag
+furniture to see what fits. Everything is in millimetres.
+
+- Walls, doors with their swing, folding doors, windows, stairs and the stairwell above them
+- Rectangles, round shapes, L shapes and C shapes
+- Items that overlap a wall, the stairs, a door swing or each other turn red. Items in front of a
+  window turn amber. Heights count, so a wall unit can sit above a counter.
+- More than one floor, in one shared coordinate system
+- Saved in the browser, or on the snug server as one plan that everyone shares. Open and Export read
+  and write a plan as JSON.
+
+## Run it
+
+```sh
+just install
+just dev
+```
+
+`just test` runs the tests. `just lint` runs the format checks, the type check and `go vet`.
+`just fmt` formats.
+
+## Your own house
+
+`plans/` is ignored by git, so drawings and measurements stay off the repository.
+`just dev` opens `/?plan=/plans/house.json`, which loads that file the first time. After that the
+copy saved in the browser wins. Use Open to load the file again.
+
+`just plan` runs `plans/build.ts` if you keep a script that writes `plans/house.json`. It
+overwrites that file, so once you edit walls in the app, Export is the copy to keep.
+
+## One shared plan
+
+`just serve` builds the app and runs the snug server on <http://localhost:8080>. The server keeps
+one plan in `.data/`, and every browser that opens it sees and edits that plan.
+
+- A browser looks for the others' changes every 30 seconds and when its window gets focus.
+- If two people change the plan at once, the second save is refused. That person chooses between
+  "Load theirs" and "Keep mine".
+- The server keeps the last 20 saves as files, named by revision.
+- The server has no login of its own. Put it behind one.
+
+The image at `ghcr.io/jigsmiths/snug` runs the same server on port 8080 as user 1000 and keeps the
+plan in `/data`. Mount a volume there.
+
+## Walls, doors and windows
+
+- Click a wall, door or window to edit its sizes in the side panel
+- Wall tool: drag to draw a wall. It stays horizontal or vertical and snaps to nearby wall faces
+  and ends.
+- Door and Window tools: click a wall to place one, then drag it to slide it along the wall
+- Escape goes back to the Select tool
+
+## Site
+
+- A plan file can carry a site: the erf boundary, building lines, paving, pergolas and service
+  points. It is drawn under the house and "Fit site" zooms out to it.
+- Boundary and yard walls are ordinary walls marked "Perimeter or yard wall" in the wall panel.
+  They take doors and gates like any wall, and "Fit" leaves them out.
+- Perimeter walls and pergola posts are solid, so outdoor furniture gets gap readouts and overlap
+  warnings. Anything that crosses the erf boundary turns red.
+- Click a site feature to see its sides and area. Site features are not edited in the app.
+- "Import site" copies the site and the perimeter walls, with their gates, out of a plan file.
+  House walls, furniture and sockets stay as they are. Perimeter walls already in the plan are
+  replaced.
+
+## Printing and PDF
+
+- "Print" opens the print settings: this floor or all floors, house only or the whole site, fit to
+  page or a true scale (1:50, 1:100, 1:200), A4 or A3, and furniture sizes on or off.
+- For a PDF, choose "Save as PDF" in the browser's print window. Keep its scale at 100%, or a true
+  scale will be off.
+- Each page has a title block with the scale and a scale bar. What is ticked under Show is what
+  prints. Selections, gap readouts and problem colours do not print.
+- A plan bigger than the paper at a true scale continues onto more pages, left to right and then
+  top to bottom. Neighbouring pages repeat a 10 mm strip so they can be lined up and taped. The
+  dialog says how many pages to expect.
+
+## Sockets, switches and lights
+
+- Pick one from the Electrical menu, then click a wall. It stays active so you can place several.
+  Ceiling lights go anywhere.
+- Drag one to slide it along its wall. Height, side and type are in the side panel.
+- Furniture that stands in front of a socket or switch at its height turns amber
+
+## Keys
+
+- Drag to move, drag the background to pan, pinch or Ctrl + scroll to zoom
+- Shift + click adds an item to the selection or takes it out. Shift + drag on empty floor
+  selects everything the box touches. Drag any selected item to move them all; R, arrows, Delete
+  and Duplicate act on the whole group.
+- R rotates 90 degrees, F flips, arrow keys nudge 10 mm (Shift for 100 mm)
+- Delete removes the selection. Cmd + Z undoes, Shift + Cmd + Z redoes.
+- Hold Alt while dragging to turn snapping off

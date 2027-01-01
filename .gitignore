@@ -1,0 +1,11 @@
+node_modules
+dist
+.data
+*.local
+*.log
+.DS_Store
+.idea
+.vscode
+
+# Private house data: drawings and plans stay out of the repo
+plans

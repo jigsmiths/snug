@@ -45,6 +45,8 @@ one plan in `.data/`, and every browser that opens it sees and edits that plan.
   it beside the plan and serves it at `/plans/<name>`:
   `curl -X PUT --data-binary @ground.png http://localhost:8080/api/drawings/ground.png`
 - The server has no login of its own. Put it behind one.
+- The toolbar and the side panel show the version the image was built from. A local build says
+  `dev`.
 
 The image at `ghcr.io/jigsmiths/snug` runs the same server on port 8080 as user 1000 and keeps the
 plan in `/data`. Mount a volume there.

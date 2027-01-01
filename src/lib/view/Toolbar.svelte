@@ -1,6 +1,7 @@
 <script lang="ts">
   import { PRESETS } from '../model/presets'
   import { FITTING_NAMES } from '../model/fittings'
+  import { APP_VERSION } from '../version'
   import type { FittingKind } from '../model/types'
   import type { SaveStatus } from '../state/autosave'
   import type { Editor, Tool } from '../state/editor.svelte'
@@ -91,6 +92,7 @@
 >
   <div class="flex min-w-0 items-center gap-2 xl:contents">
     <span class="hidden font-semibold tracking-tight sm:inline">snug</span>
+    <span class="hidden text-xs text-slate-400 sm:inline" title="snug version">{APP_VERSION}</span>
     <span class="min-w-0 flex-1 truncate text-slate-500 xl:flex-initial">{editor.plan.name}</span>
     <span
       role="status"

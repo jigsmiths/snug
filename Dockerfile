@@ -5,7 +5,8 @@ RUN npm ci
 COPY index.html svelte.config.js tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts ./
 COPY public public
 COPY src src
-RUN VITE_STORAGE=server npm run build
+ARG VERSION=dev
+RUN VITE_STORAGE=server VITE_APP_VERSION=$VERSION npm run build
 
 FROM golang:1.27-alpine AS server
 WORKDIR /src

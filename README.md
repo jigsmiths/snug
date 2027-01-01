@@ -54,6 +54,17 @@ plan in `/data`. Mount a volume there.
 - Door and Window tools: click a wall to place one, then drag it to slide it along the wall
 - Escape goes back to the Select tool
 
+## Areas
+
+- Each room name shows the area of the walled space around it, measured between wall faces
+- With nothing selected, the side panel lists the rooms on the floor, the total of the ticked
+  rooms and the footprint including walls. Untick a room, such as the garage, to leave it out.
+- Doors and gaps do not join rooms. Names that share one space share one area.
+- A space with a missing wall reads as not walled in. Perimeter walls do not enclose a room.
+- Low walls divide rooms like full-height ones
+- The stair opening is taken out of the upper floor
+- A room's note from the plan file shows in the panel as the drawing's figure, not on the canvas
+
 ## Site
 
 - A plan file can carry a site: the erf boundary, building lines, paving, pergolas and service

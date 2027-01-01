@@ -62,6 +62,7 @@ export class Viewport {
 
 export class Display {
   hidden = new SvelteSet<Category>()
+  spacesLeftOutOfTotal = new SvelteSet<string>()
   otherFloor = $state(false)
   overlay = $state(false)
   roomLabels = $state(true)

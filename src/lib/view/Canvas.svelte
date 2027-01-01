@@ -472,7 +472,7 @@
     {/if}
 
     {#if display.roomLabels}
-      <RoomLabels {floor} />
+      <RoomLabels {floor} stairs={editor.plan.stairs} />
     {/if}
 
     {#each group as member (member.id)}

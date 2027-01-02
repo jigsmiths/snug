@@ -84,7 +84,10 @@
     {const chosen = $derived(
       (selection.kind === 'fitting' && selection.id === fitting.id) || beingChosen(fitting),
     )}
-    <g data-fitting={fitting.id} class={['cursor-pointer', COLOUR[fitting.kind]]}>
+    <g
+      data-fitting={fitting.id}
+      class={[fitting.locked ? 'cursor-pointer' : 'cursor-move', COLOUR[fitting.kind]]}
+    >
       <title>{describe(fitting)}</title>
       <circle
         cx={at.x}

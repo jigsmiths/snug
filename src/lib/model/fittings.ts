@@ -49,11 +49,12 @@ export function wallFitting(
     id: newId(),
     kind,
     mount: { kind: 'wall', wallId, offset, side, height: DEFAULT_HEIGHT_MM[kind] },
+    locked: true,
   }
 }
 
 export function ceilingFitting(kind: FittingKind, at: Point): Fitting {
-  return { id: newId(), kind, mount: { kind: 'ceiling', at } }
+  return { id: newId(), kind, mount: { kind: 'ceiling', at }, locked: true }
 }
 
 export const startsOnCeiling = (kind: FittingKind): boolean =>

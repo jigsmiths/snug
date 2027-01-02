@@ -32,6 +32,7 @@ const gate: Opening = {
   wallId: eastWall.id,
   offset: 3000,
   width: 900,
+  locked: true,
   hinge: 'start',
   opensToward: 'right',
 }

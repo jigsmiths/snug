@@ -56,7 +56,8 @@ plan in `/data`. Mount a volume there.
 - Click a wall, door or window to edit its sizes in the side panel
 - Wall tool: drag to draw a wall. It stays horizontal or vertical and snaps to nearby wall faces
   and ends.
-- Door and Window tools: click a wall to place one, then drag it to slide it along the wall
+- Door and Window tools: click a wall to place one. It is locked in place; untick "Locked in
+  place" in the side panel to slide it along the wall, resize it or delete it.
 - Escape goes back to the Select tool
 
 ## Areas
@@ -99,7 +100,8 @@ plan in `/data`. Mount a volume there.
 
 - Pick one from the Electrical menu, then click a wall. It stays active so you can place several.
   Lights and extractor fans go anywhere on the ceiling. Distribution boards go on a wall.
-- Drag one to slide it along its wall. Height, side and type are in the side panel.
+- Each one is locked in place so a stray drag cannot move it. Untick "Locked in place" in the side
+  panel to drag it along its wall, change its height, side or type, or delete it.
 - To show which lights a switch turns on, select the switch, press "Choose lights" and click the
   lights. A dashed line joins each pair. Change floor while choosing to reach lights upstairs.
 - Furniture that stands in front of a socket or switch at its height turns amber

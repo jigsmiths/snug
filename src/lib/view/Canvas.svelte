@@ -247,6 +247,10 @@
     const hit = (event.target as Element).closest<SVGElement>('[data-fitting]')
     if (!hit?.dataset.fitting) return false
     editor.selectFitting(hit.dataset.fitting)
+    if (editor.selectedFitting?.locked) {
+      gesture = panFrom(event, 'keeps')
+      return true
+    }
     gesture = {
       kind: 'fitting',
       id: hit.dataset.fitting,
@@ -270,6 +274,10 @@
       return true
     }
     editor.selectOpening(opening.id)
+    if (opening.locked) {
+      gesture = panFrom(event, 'keeps')
+      return true
+    }
     gesture = {
       kind: 'slide',
       id: opening.id,

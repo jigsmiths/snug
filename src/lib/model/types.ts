@@ -65,6 +65,7 @@ export interface Fitting {
   id: string
   kind: FittingKind
   mount: Mount
+  locked: boolean
 }
 
 export type WallHeight = { kind: 'full' } | { kind: 'low'; height: Mm }
@@ -90,6 +91,7 @@ interface OpeningBase {
   wallId: string
   offset: Mm
   width: Mm
+  locked: boolean
 }
 
 export type Opening = OpeningBase &

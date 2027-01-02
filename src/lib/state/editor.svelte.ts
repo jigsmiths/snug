@@ -239,7 +239,11 @@ export class Editor {
     const floor = this.floor
     const selection = this.selection
     const fixed = selection.kind === 'none' || selection.kind === 'site'
-    if (fixed || this.selectedItems.some((i) => i.locked)) return
+    const locked =
+      this.selectedItems.some((i) => i.locked) ||
+      this.selectedFitting?.locked ||
+      this.selectedOpening?.locked
+    if (fixed || locked) return
     this.change(() => {
       if (selection.kind === 'items') {
         floor.items = floor.items.filter((i) => !selection.ids.includes(i.id))

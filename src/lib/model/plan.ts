@@ -61,6 +61,8 @@ function fillInWhatOlderFilesLack(plan: Plan) {
   for (const floor of plan.floors) {
     floor.fittings ??= []
     for (const wall of floor.walls) wall.role ??= 'house'
+    for (const fitting of floor.fittings) fitting.locked ??= true
+    for (const opening of floor.openings) opening.locked ??= true
   }
   plan.site = withoutRetiredKinds(plan.site ?? [])
   plan.switching ??= []

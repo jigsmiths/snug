@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ceilingFitting, wallFitting } from '../model/fittings'
+import { newOpening } from '../model/openings'
 import { itemFromPreset, PRESETS } from '../model/presets'
 import { Editor, NUDGE_MM } from './editor.svelte'
 
@@ -18,7 +19,7 @@ describe('Editor switch links', () => {
   function editorWithSwitchAndLight() {
     const editor = new Editor()
     const lightSwitch = wallFitting('switch', 'north', 1000, 'right')
-    const light = ceilingFitting('light', { x: 0, y: 0 })
+    const light = { ...ceilingFitting('light', { x: 0, y: 0 }), locked: false }
     editor.addFitting(lightSwitch)
     editor.addFitting(light)
     return { editor, lightSwitch, light }
@@ -42,6 +43,35 @@ describe('Editor switch links', () => {
     editor.removeSelected()
 
     expect(editor.plan.switching).toEqual([])
+  })
+})
+
+describe('Editor and locked fittings', () => {
+  it('leaves a locked fitting in place when asked to delete it', () => {
+    const editor = new Editor()
+    editor.addFitting(ceilingFitting('light', { x: 0, y: 0 }))
+
+    editor.removeSelected()
+
+    expect(editor.floor.fittings).toHaveLength(1)
+  })
+
+  it('deletes a fitting once it is unlocked', () => {
+    const editor = new Editor()
+    editor.addFitting({ ...ceilingFitting('light', { x: 0, y: 0 }), locked: false })
+
+    editor.removeSelected()
+
+    expect(editor.floor.fittings).toHaveLength(0)
+  })
+
+  it('leaves a locked door in place when asked to delete it', () => {
+    const editor = new Editor()
+    editor.addOpening(newOpening('door', 'north', 0, 'D01'))
+
+    editor.removeSelected()
+
+    expect(editor.floor.openings).toHaveLength(1)
   })
 })
 

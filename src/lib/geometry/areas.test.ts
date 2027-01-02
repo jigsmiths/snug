@@ -89,6 +89,7 @@ describe('floorAreas', () => {
           wallId: 'divider',
           offset: 1000,
           width: 800,
+          locked: true,
           kind: 'door',
           hinge: 'start',
           opensToward: 'left',

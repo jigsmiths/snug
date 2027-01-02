@@ -8,10 +8,10 @@ import { solidSpans, wallSlice } from './walls'
 
 const south = wall('south', 0, 0, 0, 5000)
 
-const opening = (offset: number, width: number, kind: 'gap' | 'window'): Opening =>
-  kind === 'gap'
-    ? { id: `o${offset}`, label: '', wallId: 'south', offset, width, kind }
-    : { id: `o${offset}`, label: '', wallId: 'south', offset, width, kind, sill: 1000, head: 2100 }
+function opening(offset: number, width: number, kind: 'gap' | 'window'): Opening {
+  const placed = { id: `o${offset}`, label: '', wallId: 'south', offset, width, locked: true }
+  return kind === 'gap' ? { ...placed, kind } : { ...placed, kind, sill: 1000, head: 2100 }
+}
 
 describe('walls', () => {
   it('ends square at both points and is centred on the line', () => {
@@ -38,6 +38,7 @@ describe('door swing', () => {
     wallId: 'south',
     offset: 1000,
     width: 900,
+    locked: true,
     kind: 'door',
     hinge: 'end',
     opensToward: 'right',

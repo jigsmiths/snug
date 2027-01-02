@@ -27,6 +27,7 @@ interface Placed {
   wallId: string
   offset: number
   width: number
+  locked: boolean
 }
 
 function withKind(base: Placed, kind: OpeningKind): Opening {
@@ -49,12 +50,13 @@ export function newOpening(
   offset: number,
   label: string,
 ): Opening {
-  return withKind({ id: newId(), label, wallId, offset, width: DEFAULT_WIDTH[kind] }, kind)
+  const placed = { id: newId(), label, wallId, offset, width: DEFAULT_WIDTH[kind], locked: true }
+  return withKind(placed, kind)
 }
 
 export function convertOpening(opening: Opening, kind: OpeningKind): Opening {
-  const { id, label, wallId, offset, width } = opening
-  return withKind({ id, label, wallId, offset, width }, kind)
+  const { id, label, wallId, offset, width, locked } = opening
+  return withKind({ id, label, wallId, offset, width, locked }, kind)
 }
 
 export function nextLabel(plan: Plan, prefix: string): string {
